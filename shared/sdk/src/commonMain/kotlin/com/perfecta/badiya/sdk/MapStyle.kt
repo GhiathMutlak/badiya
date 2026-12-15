@@ -1,4 +1,4 @@
-package com.perfecta.badiya.android.ui.map
+package com.perfecta.badiya.sdk
 
 import com.perfecta.badiya.domain.navigation.Language
 import com.perfecta.badiya.domain.packs.InstalledPack
@@ -42,13 +42,16 @@ object MapStyle {
         arr("coalesce", arr("get", "name_ar"), arr("get", "name:ar"), arr("get", "name"), arr("get", "name_en"))
     else arr("coalesce", arr("get", "name_en"), arr("get", "name:en"), arr("get", "name:latin"), arr("get", "name"))
 
-    fun build(packs: List<InstalledPack>, layers: MapLayers, lang: Language, category: PlaceCategory?): String {
+    /** [glyphs] is where the label fonts ship: an APK asset on Android, a bundle folder on iOS. */
+    const val ANDROID_GLYPHS = "asset://glyphs/{fontstack}/{range}.pbf"
+
+    fun build(packs: List<InstalledPack>, layers: MapLayers, lang: Language, category: PlaceCategory?, glyphs: String = ANDROID_GLYPHS): String {
         val ready = packs.filter { it.status == PackStatus.READY && it.localPath != null && it.info.kind.isMapLayer }
         fun sourcesOf(kind: PackKind) = ready.filter { it.info.kind == kind }
         val obj = buildJsonObject {
             put("version", 8)
             put("name", "Badiya Night")
-            put("glyphs", "asset://glyphs/{fontstack}/{range}.pbf")
+            put("glyphs", glyphs)
             putJsonObject("sources") {
                 ready.forEach { p ->
                     putJsonObject(srcId(p)) {

@@ -2,32 +2,76 @@ package com.perfecta.badiya.sdk
 
 import com.perfecta.badiya.data.FoundationHijriCalendar
 import com.perfecta.badiya.data.PackInstaller
+import com.perfecta.badiya.data.SettingsStore
 import com.perfecta.badiya.data.SqlPackRepository
+import com.perfecta.badiya.data.SqlPlaceRepository
 import com.perfecta.badiya.data.iosDatabase
 import com.perfecta.badiya.data.iosHttpClient
 import com.perfecta.badiya.data.iosSettings
 import com.perfecta.badiya.domain.almanac.GetToday
 import com.perfecta.badiya.domain.car.CarRepository
-import com.perfecta.badiya.domain.coordinates.CoordinateParser
-import com.perfecta.badiya.domain.places.PlaceRepository
+import com.perfecta.badiya.domain.car.ParkedCar
+import com.perfecta.badiya.domain.coordinates.CoordinateFormat
+import com.perfecta.badiya.domain.geo.GeoPoint
+import com.perfecta.badiya.domain.navigation.Language
+import com.perfecta.badiya.domain.packs.PackPlanner
+import com.perfecta.badiya.domain.places.Place
+import com.perfecta.badiya.domain.places.PlaceFilter
+import com.perfecta.badiya.domain.places.PlaceKind
+import com.perfecta.badiya.domain.places.PlaceQueries
+import com.perfecta.badiya.domain.places.PlaceSource
 import com.perfecta.badiya.domain.ports.HeadingSource
 import com.perfecta.badiya.domain.ports.HijriCalendar
 import com.perfecta.badiya.domain.ports.LocationSource
 import com.perfecta.badiya.domain.ports.PackDownloader
-import com.perfecta.badiya.domain.settings.SettingsRepository
+import com.perfecta.badiya.domain.settings.FeatureFlags
 import com.perfecta.badiya.domain.tracks.RecordTrack
 import com.perfecta.badiya.domain.tracks.TrackRepository
+import com.perfecta.badiya.domain.tracks.TrackState
+import com.perfecta.badiya.domain.tracks.Trackback
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import kotlinx.datetime.TimeZone
 import org.koin.core.Koin
 import org.koin.core.context.startKoin
 import org.koin.dsl.module
+import platform.Foundation.NSFileManager
+import platform.Foundation.NSLocale
+import platform.Foundation.NSSearchPathForDirectoriesInDomains
+import platform.Foundation.NSApplicationSupportDirectory
+import platform.Foundation.NSUserDomainMask
+import platform.Foundation.preferredLanguages
+import kotlin.time.Clock
 
-/** Entry point for Swift: start once from the App, then read the shared objects. */
+/**
+ * Entry point for Swift. Call [start] once from the App; everything else is
+ * read from here. Suspend functions and flows reach Swift through SKIE.
+ */
 object BadiyaSdk {
     private var koin: Koin? = null
     private val k get() = checkNotNull(koin) { "Call BadiyaSdk.start first" }
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private var recordingJob: Job? = null
 
-    fun start(config: AppConfig, location: LocationSource, heading: HeadingSource, downloader: PackDownloader) {
+    val language: Language
+        get() = if ((NSLocale.preferredLanguages.firstOrNull() as? String)?.startsWith("ar") != false) Language.AR else Language.EN
+    val isArabic: Boolean get() = language == Language.AR
+    val ui: Presenters get() = Presenters(language)
+
+    fun start(catalogUrl: String, proEnabled: Boolean) {
         if (koin != null) return
+        val support = (NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, NSUserDomainMask, true).first() as String)
+        val packsDir = "$support/packs"
+        NSFileManager.defaultManager.createDirectoryAtPath(packsDir, withIntermediateDirectories = true, attributes = null, error = null)
+        val location = IosLocation()
         koin = startKoin {
             modules(
                 module {
@@ -36,23 +80,197 @@ object BadiyaSdk {
                     single { iosHttpClient() }
                     single<HijriCalendar> { FoundationHijriCalendar() }
                     single { location }
-                    single { heading }
-                    single { downloader }
+                    single<LocationSource> { location }
+                    single<HeadingSource> { location }
+                    single<PackDownloader> { IosPackDownloader({ get() }, { get() }, scope) }
+                    single { LocationHub(get(), get(), scope) }
                 },
-                sharedModule(config),
+                sharedModule(AppConfig(catalogUrl, packsDir, FeatureFlags(proEnabled))),
             )
         }.koin
+        scope.launch { if (recorder.restore() && recorder.state.value.state == TrackState.RECORDING) listen() }
     }
 
+    private val location: IosLocation get() = k.get()
+    val hub: LocationHub get() = k.get()
     val tracks: TrackRepository get() = k.get()
-    val places: PlaceRepository get() = k.get()
+    val places: SqlPlaceRepository get() = k.get()
     val car: CarRepository get() = k.get()
-    val settings: SettingsRepository get() = k.get()
+    val settings: SettingsStore get() = k.get()
     val packs: SqlPackRepository get() = k.get()
     val installer: PackInstaller get() = k.get()
     val recorder: RecordTrack get() = k.get()
-    val today: GetToday get() = k.get()
-    val location: LocationSource get() = k.get()
-    val heading: HeadingSource get() = k.get()
-    fun coordinateParser(): CoordinateParser = k.get()
+    private val getToday: GetToday get() = k.get()
+    private val flags: FeatureFlags get() = k.get()
+
+    val locationAuthorized: StateFlow<Boolean> get() = location.authorized
+
+    /** Flows shaped for SwiftUI: no nullable primitives, no Kotlin enums to switch on. */
+    val gpsQuality: Flow<String> get() = hub.quality.map { it.name.lowercase() }
+    val headingFlow: Flow<HeadingUi> get() = hub.heading.map { h -> HeadingUi(h?.trueDeg ?: 0.0, h != null) }
+    val locationFlow: Flow<LocationUi?> get() = hub.fix.map { f -> f?.let { ui.location(it, settings.settings.value.coordinateFormat) } }
+    val recordingFlow: Flow<RecordingUi> get() = recorder.state.map { s ->
+        RecordingUi(s.trackId, s.state == TrackState.RECORDING, s.state == TrackState.PAUSED, ui.distance(s.stats.distanceM), s.stopCount)
+    }
+    val onboardingDone: Flow<Flag> get() = settings.settings.map { Flag(it.onboardingDone) }
+    val tracksFlow: Flow<List<TrackRowUi>> get() = tracks.observeTracks().map { l -> l.map { ui.track(it) } }
+    fun trackLine(trackId: String): Flow<List<GeoPoint>> = tracks.observePoints(trackId).map { l -> l.map { it.point } }
+    fun kindLabel(kind: PlaceKind): String = if (isArabic) kind.arabic else kind.english
+    fun cardinalOf(bearing: Double): String = ui.cardinal(bearing)
+    fun distanceText(meters: Double): String = ui.distance(meters).text
+    fun distanceBetween(aLat: Double, aLon: Double, bLat: Double, bLon: Double): Double =
+        com.perfecta.badiya.domain.geo.Geo.distanceMeters(GeoPoint(aLat, aLon), GeoPoint(bLat, bLon))
+    fun bearingBetween(aLat: Double, aLon: Double, bLat: Double, bLon: Double): Double =
+        com.perfecta.badiya.domain.geo.Geo.bearing(GeoPoint(aLat, aLon), GeoPoint(bLat, bLon))
+    fun trackStats(trackId: String): Flow<TrackStatsUi?> = tracks.observeTrack(trackId).map { t ->
+        t?.let { TrackStatsUi(it.name, ui.distance(it.stats.distanceM), ui.clockText(it.stats.elapsedSeconds), ui.speed(it.stats.averageMovingSpeedMps),
+            ui.speed(it.stats.maxSpeedMps), it.stats.ascentM.toInt(), it.stats.descentM.toInt()) }
+    }
+    suspend fun exportGpx(trackId: String): String {
+        val t = tracks.points(trackId)
+        val name = tracks.observeTrack(trackId).first()?.name ?: "Badiya"
+        return com.perfecta.badiya.domain.tracks.Gpx.write(name, t)
+    }
+    fun renameTrack(id: String, name: String) = scope.launch { tracks.rename(id, name) }
+    fun deleteTrack(id: String) = scope.launch { tracks.delete(id) }
+
+    /** Trackback status for the navigation screen, or null without a fix. */
+    fun trackbackUi(tb: Trackback): TrackbackUi? {
+        val f = hub.fix.value ?: return null
+        val s = tb.status(f.point)
+        val heading = hub.heading.value?.trueDeg
+        return TrackbackUi(ui.distance(s.remainingM), s.bearingToNextDeg, ui.cardinal(s.bearingToNextDeg),
+            heading?.let { s.bearingToNextDeg - it } ?: s.bearingToNextDeg, heading != null, s.isOffTrack, ui.distance(s.offTrackM), s.progress,
+            s.remainingM < 25, s.nextTarget.lat, s.nextTarget.lon)
+    }
+    fun requestLocationPermission() = location.requestPermission()
+
+    // ---- Screen data -------------------------------------------------------
+
+    /** Today for the compass and calendar; uses central Riyadh until the first fix. */
+    fun today(): TodayUi {
+        val p = hub.lastFix.value?.point ?: GeoPoint(24.7136, 46.6753)
+        return ui.today(getToday(Clock.System.now(), p, TimeZone.currentSystemDefault()))
+    }
+
+    fun visibleStars(): List<StarUi> = ui.stars(hub.lastFix.value?.point ?: GeoPoint(24.7136, 46.6753), Clock.System.now())
+
+    fun locationText(): LocationUi? = hub.lastFix.value?.let { ui.location(it, settings.settings.value.coordinateFormat) }
+
+    fun nearbyPlaces(filter: PlaceFilter, query: String): Flow<List<PlaceRowUi>> =
+        combine(places.observeAll(), hub.lastFix) { all, fix ->
+            val here = fix?.point
+            val rows = when {
+                query.isNotBlank() -> PlaceQueries.search(all.filter { PlaceQueries.matches(it, filter) }, query, here, 200).map { p ->
+                    com.perfecta.badiya.domain.places.NearbyPlace(p,
+                        here?.let { com.perfecta.badiya.domain.geo.Geo.distanceMeters(it, p.point) } ?: 0.0,
+                        here?.let { com.perfecta.badiya.domain.geo.Geo.bearing(it, p.point) } ?: 0.0)
+                }
+                here != null -> PlaceQueries.nearby(all, here, filter, 300)
+                else -> all.filter { PlaceQueries.matches(it, filter) }.take(300).map { com.perfecta.badiya.domain.places.NearbyPlace(it, 0.0, 0.0) }
+            }
+            rows.map { ui.placeRow(it, here != null) }
+        }
+
+    fun guidance(lat: Double, lon: Double, startLat: Double, startLon: Double): GuidanceUi? {
+        val f = hub.fix.value ?: hub.lastFix.value ?: return null
+        return ui.guidance(GeoPoint(lat, lon), GeoPoint(startLat, startLon), f, hub.heading.value?.trueDeg, null)
+    }
+
+    fun carUi(c: ParkedCar): CarUi = ui.car(c, hub.fix.value ?: hub.lastFix.value, hub.heading.value?.trueDeg)
+    val carFlow: Flow<ParkedCar?> get() = car.observe()
+    fun saveCarHere() = scope.launch {
+        val f = hub.fix.value ?: hub.lastFix.value ?: return@launch
+        val rec = recorder.state.value
+        car.save(ParkedCar(f.point, f.accuracyM, Clock.System.now(), trackId = rec.trackId?.takeIf { rec.state != TrackState.FINISHED }))
+    }
+    fun clearCar() = scope.launch { car.clear() }
+
+    fun parseCoordinates(text: String): CoordsUi? = ui.coords(text)
+    fun formats(lat: Double, lon: Double): List<FormatUi> = ui.formats(GeoPoint(lat, lon))
+
+    fun savePlace(id: String?, name: String, kindId: String, lat: Double, lon: Double, notes: String) = scope.launch {
+        val kind = PlaceKind.valueOf(kindId)
+        val existing = id?.let { places.get(it) }
+        val p = existing?.copy(name = name, kind = kind, point = GeoPoint(lat, lon), notes = notes.ifBlank { null })
+            ?: Place(newId(), name, kind = kind, point = GeoPoint(lat, lon), source = PlaceSource.USER, notes = notes.ifBlank { null }, createdAt = Clock.System.now())
+        places.upsert(p)
+    }
+    fun deletePlace(id: String) = scope.launch { places.delete(id) }
+    fun toggleFavorite(id: String) = scope.launch { places.get(id)?.let { places.setFavorite(it.id, !it.favorite) } }
+
+    /** [glyphsDir] is the bundle folder holding glyphs/<font>/<range>.pbf. */
+    fun mapStyle(hillshade: Boolean, contours: Boolean, imagery: Boolean, glyphsDir: String): Flow<String> =
+        packs.observeInstalled().map { MapStyle.build(it, MapLayers(hillshade, contours, imagery), language, null, "file://$glyphsDir/{fontstack}/{range}.pbf") }
+
+    val hasMap: Flow<Flag> get() = packs.observeInstalled().map { l -> Flag(
+        l.any { it.info.kind == com.perfecta.badiya.domain.packs.PackKind.BASE && it.status == com.perfecta.badiya.domain.packs.PackStatus.READY }) }
+
+    /** Kind ids and labels for the place editor; Swift passes the id back to [savePlace]. */
+    val placeKindIds: List<String> get() = PlaceKind.entries.filter { it != PlaceKind.CAR }.map { it.name }
+    fun kindLabelOf(id: String): String = kindLabel(PlaceKind.valueOf(id))
+    val placeFilters: List<PlaceFilter> get() = PlaceFilter.entries
+    val coordinateFormats: List<CoordinateFormat> get() = CoordinateFormat.entries
+
+    // ---- Recording (background location while it runs) ----------------------
+
+    fun startRecording(name: String) = scope.launch { recorder.start(name); listen() }
+    fun pauseRecording() = scope.launch { recorder.pause(); stopListening() }
+    fun resumeRecording() = scope.launch { recorder.resume(); listen() }
+    fun stopRecording(done: (String?) -> Unit) = scope.launch { val id = recorder.stop(); stopListening(); done(id) }
+
+    private fun listen() {
+        if (recordingJob?.isActive == true) return
+        location.setBackground(true)
+        recordingJob = scope.launch { location.fixes.collect { recorder.onFix(it) } }
+    }
+
+    private fun stopListening() {
+        recordingJob?.cancel(); recordingJob = null
+        location.setBackground(false)
+    }
+
+    // ---- Trackback --------------------------------------------------------
+
+    suspend fun trackback(trackId: String): Trackback? {
+        val pts = tracks.points(trackId).map { it.point }
+        return if (pts.size >= 2) Trackback(pts, settings.settings.value.offTrackAlertM.toDouble()) else null
+    }
+
+    // ---- Packs -----------------------------------------------------------
+
+    fun refreshCatalog() = scope.launch { packs.refreshCatalog() }
+
+    /** Regions with their download state, for the packs screen. */
+    val regionsFlow: Flow<List<RegionUi>> get() = combine(packs.observeCatalog(), packs.observeInstalled()) { cat, installed ->
+        val byId = installed.associateBy { it.info.id }
+        cat?.regions.orEmpty().map { r ->
+            val wanted = r.packs.filter { it.kind != com.perfecta.badiya.domain.packs.PackKind.UNKNOWN && (!it.pro || flags.proEnabled) }
+            val states = wanted.map { byId[it.id] }
+            val total = wanted.sumOf { it.bytes }
+            val done = states.sumOf { s -> when (s?.status) {
+                com.perfecta.badiya.domain.packs.PackStatus.READY -> s.info.bytes
+                com.perfecta.badiya.domain.packs.PackStatus.DOWNLOADING -> s.downloadedBytes
+                else -> 0L } }
+            RegionUi(r.id, if (isArabic) r.nameAr else r.nameEn, total, done,
+                states.count { it?.status == com.perfecta.badiya.domain.packs.PackStatus.READY } == wanted.size && wanted.isNotEmpty(),
+                states.any { it?.status == com.perfecta.badiya.domain.packs.PackStatus.DOWNLOADING },
+                states.any { it?.status == com.perfecta.badiya.domain.packs.PackStatus.FAILED },
+                states.any { it?.status == com.perfecta.badiya.domain.packs.PackStatus.READY })
+        }
+    }
+    val attributions: Flow<List<String>> get() = packs.observeCatalog().map { c ->
+        c?.regions.orEmpty().flatMap { it.packs }.map { "${it.attribution} (${it.license})" }.distinct()
+    }
+    fun downloadNearestOr(regionId: String?, freeBytes: Long) = scope.launch {
+        val catalog = packs.refreshCatalog().getOrNull() ?: return@launch
+        val region = catalog.regions.firstOrNull { it.id == regionId } ?: PackPlanner.nearestRegion(catalog.regions, hub.lastFix.value?.point) ?: return@launch
+        installer.download(region, catalog.version, freeBytes, flags.proEnabled)
+    }
+    fun removeRegion(regionId: String) = scope.launch {
+        packs.observeCatalogValue()?.regions?.firstOrNull { it.id == regionId }?.packs?.forEach { installer.remove(it.id) }
+    }
+
+    fun setOnboardingDone() = scope.launch { settings.update { it.copy(onboardingDone = true) } }
+    fun setCoordinateFormat(f: CoordinateFormat) = scope.launch { settings.update { it.copy(coordinateFormat = f) } }
 }

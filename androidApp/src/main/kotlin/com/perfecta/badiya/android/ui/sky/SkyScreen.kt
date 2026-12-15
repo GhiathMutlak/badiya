@@ -38,7 +38,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.perfecta.badiya.android.R
-import com.perfecta.badiya.android.platform.LocationHub
+import com.perfecta.badiya.sdk.LocationHub
 import com.perfecta.badiya.android.ui.compass.DEFAULT_POINT
 import com.perfecta.badiya.android.ui.components.ScreenHeader
 import com.perfecta.badiya.android.ui.components.SheetHandle

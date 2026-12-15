@@ -1,6 +1,6 @@
 @file:OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 
-package com.perfecta.badiya.android.platform
+package com.perfecta.badiya.sdk
 
 import com.perfecta.badiya.domain.ports.Fix
 import com.perfecta.badiya.domain.ports.Heading

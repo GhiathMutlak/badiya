@@ -37,7 +37,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavController
 import com.perfecta.badiya.android.R
-import com.perfecta.badiya.android.platform.LocationHub
+import com.perfecta.badiya.sdk.LocationHub
 import com.perfecta.badiya.android.recording.RecordingController
 import com.perfecta.badiya.android.ui.Routes
 import com.perfecta.badiya.android.ui.components.BigButton

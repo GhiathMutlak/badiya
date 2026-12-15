@@ -30,7 +30,7 @@ class FoundationHijriCalendar : HijriCalendar {
     override fun toHijri(date: LocalDate): HijriDate {
         val utc = NSTimeZone.timeZoneWithName("UTC")!!
         val greg = NSCalendar(calendarIdentifier = NSCalendarIdentifierGregorian)!!.apply { timeZone = utc }
-        val comps = NSDateComponents().apply { year = date.year.toLong(); month = (date.month.ordinal + 1).toLong(); day = date.day.toLong(); hour = 12 }
+        val comps = NSDateComponents().apply { year = date.year.toLong(); month = (date.month.ordinal + 1).toLong(); day = date.day.toLong(); hour = 12L }
         val nsDate = greg.dateFromComponents(comps)!!
         val hijri = NSCalendar(calendarIdentifier = NSCalendarIdentifierIslamicUmmAlQura)!!.apply { timeZone = utc }
         val h = hijri.components(NSCalendarUnitYear or NSCalendarUnitMonth or NSCalendarUnitDay, fromDate = nsDate)

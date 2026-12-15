@@ -25,6 +25,7 @@ class SqlPackRepository(
     private val catalog = MutableStateFlow(cache.getString(CATALOG_KEY)?.let { runCatching { CatalogParser.parse(it) }.getOrNull() })
 
     override fun observeCatalog(): Flow<Catalog?> = catalog.asStateFlow()
+    fun observeCatalogValue(): Catalog? = catalog.value
 
     override suspend fun refreshCatalog(): Result<Catalog> = client.fetch().map { text ->
         cache.putString(CATALOG_KEY, text)

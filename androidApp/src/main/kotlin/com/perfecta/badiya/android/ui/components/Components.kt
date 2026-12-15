@@ -47,7 +47,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.perfecta.badiya.android.R
-import com.perfecta.badiya.android.platform.GpsQuality
+import com.perfecta.badiya.sdk.GpsQuality
 import com.perfecta.badiya.android.ui.theme.Badiya
 import com.perfecta.badiya.android.ui.theme.Type
 

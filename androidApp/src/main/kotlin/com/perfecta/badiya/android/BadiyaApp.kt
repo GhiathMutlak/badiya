@@ -5,7 +5,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import androidx.work.Configuration
 import com.perfecta.badiya.android.platform.FusedLocationSource
-import com.perfecta.badiya.android.platform.LocationHub
+import com.perfecta.badiya.sdk.LocationHub
 import com.perfecta.badiya.android.platform.SensorHeadingSource
 import com.perfecta.badiya.android.platform.WorkManagerPackDownloader
 import com.perfecta.badiya.android.recording.RecordingController

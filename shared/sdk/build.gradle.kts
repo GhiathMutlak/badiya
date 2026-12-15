@@ -4,6 +4,7 @@ plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.android.kmp.library)
     alias(libs.plugins.skie)
+    alias(libs.plugins.kotlin.serialization)
 }
 
 kotlin {
@@ -21,6 +22,7 @@ kotlin {
             baseName = "BadiyaKit"
             isStatic = true
             export(project(":shared:domain"))
+            export(project(":shared:data"))
             xcf.add(this)
         }
     }
@@ -33,6 +35,7 @@ kotlin {
             implementation(libs.okio)
             implementation(libs.ktor.client.core)
             implementation(libs.settings)
+            implementation(libs.serialization.json)
         }
         androidMain.dependencies {
             implementation(libs.koin.android)

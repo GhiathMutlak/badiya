@@ -1,7 +1,7 @@
 package com.perfecta.badiya.android
 
-import com.perfecta.badiya.android.ui.map.MapLayers
-import com.perfecta.badiya.android.ui.map.MapStyle
+import com.perfecta.badiya.sdk.MapLayers
+import com.perfecta.badiya.sdk.MapStyle
 import com.perfecta.badiya.domain.navigation.Language
 import com.perfecta.badiya.domain.packs.InstalledPack
 import com.perfecta.badiya.domain.packs.PackInfo

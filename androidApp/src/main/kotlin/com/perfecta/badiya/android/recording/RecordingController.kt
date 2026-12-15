@@ -14,7 +14,7 @@ import kotlinx.coroutines.launch
 class RecordingController(
     private val context: Context,
     private val recorder: RecordTrack,
-    @Suppress("unused") private val location: com.perfecta.badiya.android.platform.LocationHub,
+    @Suppress("unused") private val location: com.perfecta.badiya.sdk.LocationHub,
     private val scope: CoroutineScope,
 ) {
     val state: StateFlow<RecordingState> get() = recorder.state

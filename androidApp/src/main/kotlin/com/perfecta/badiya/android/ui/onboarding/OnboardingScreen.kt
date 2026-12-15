@@ -27,7 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.perfecta.badiya.android.R
-import com.perfecta.badiya.android.platform.LocationHub
+import com.perfecta.badiya.sdk.LocationHub
 import com.perfecta.badiya.android.ui.compass.CompassDial
 import com.perfecta.badiya.android.ui.components.BigButton
 import com.perfecta.badiya.android.ui.components.ButtonKind
