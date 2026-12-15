@@ -1,0 +1,82 @@
+CREATE TABLE track (
+    id TEXT NOT NULL PRIMARY KEY,
+    name TEXT NOT NULL,
+    started_at INTEGER NOT NULL,
+    ended_at INTEGER,
+    state TEXT NOT NULL,
+    distance_m REAL NOT NULL DEFAULT 0,
+    moving_s INTEGER NOT NULL DEFAULT 0,
+    elapsed_s INTEGER NOT NULL DEFAULT 0,
+    max_speed_mps REAL NOT NULL DEFAULT 0,
+    ascent_m REAL NOT NULL DEFAULT 0,
+    descent_m REAL NOT NULL DEFAULT 0,
+    min_alt_m REAL,
+    max_alt_m REAL
+);
+
+CREATE TABLE track_point (
+    track_id TEXT NOT NULL REFERENCES track(id) ON DELETE CASCADE,
+    seq INTEGER NOT NULL,
+    lat REAL NOT NULL,
+    lon REAL NOT NULL,
+    time_ms INTEGER NOT NULL,
+    alt_m REAL,
+    speed_mps REAL,
+    accuracy_m REAL NOT NULL,
+    PRIMARY KEY (track_id, seq)
+);
+
+CREATE TABLE track_stop (
+    track_id TEXT NOT NULL REFERENCES track(id) ON DELETE CASCADE,
+    start_ms INTEGER NOT NULL,
+    end_ms INTEGER NOT NULL,
+    lat REAL NOT NULL,
+    lon REAL NOT NULL
+);
+
+CREATE INDEX track_stop_track ON track_stop(track_id);
+
+allTracks:
+SELECT * FROM track ORDER BY started_at DESC;
+
+trackById:
+SELECT * FROM track WHERE id = ?;
+
+activeTrack:
+SELECT * FROM track WHERE state IN ('RECORDING', 'PAUSED') ORDER BY started_at DESC LIMIT 1;
+
+insertTrack:
+INSERT INTO track(id, name, started_at, state) VALUES (?, ?, ?, ?);
+
+updateStats:
+UPDATE track SET distance_m = ?, moving_s = ?, elapsed_s = ?, max_speed_mps = ?, ascent_m = ?, descent_m = ?, min_alt_m = ?, max_alt_m = ? WHERE id = ?;
+
+setState:
+UPDATE track SET state = ?, ended_at = coalesce(?, ended_at) WHERE id = ?;
+
+rename:
+UPDATE track SET name = ? WHERE id = ?;
+
+deleteTrack:
+DELETE FROM track WHERE id = ?;
+
+deletePoints:
+DELETE FROM track_point WHERE track_id = ?;
+
+deleteStops:
+DELETE FROM track_stop WHERE track_id = ?;
+
+insertPoint:
+INSERT OR REPLACE INTO track_point VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+
+pointsOf:
+SELECT * FROM track_point WHERE track_id = ? ORDER BY seq;
+
+lastPoint:
+SELECT * FROM track_point WHERE track_id = ? ORDER BY seq DESC LIMIT 1;
+
+insertStop:
+INSERT INTO track_stop VALUES (?, ?, ?, ?, ?);
+
+stopsOf:
+SELECT * FROM track_stop WHERE track_id = ? ORDER BY start_ms;

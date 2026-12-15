@@ -1,0 +1,1 @@
+"""Desert map data pipeline."""

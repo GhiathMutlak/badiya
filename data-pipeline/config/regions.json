@@ -1,0 +1,14 @@
+{
+  "version_prefix": "v1",
+  "regions": [
+    {
+      "id": "riyadh-east",
+      "name_ar": "شرق الرياض",
+      "name_en": "East of Riyadh",
+      "bbox": [46.4, 24.6, 47.8, 25.9],
+      "osm_extract": "asia/gcc-states",
+      "geonames_countries": ["SA"],
+      "imagery": false
+    }
+  ]
+}

@@ -1,0 +1,70 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  shared-and-android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Shared tests (JVM)
+        run: ./gradlew :shared:domain:jvmTest :shared:data:jvmTest :shared:sdk:jvmTest
+      - name: Android debug build and unit tests
+        run: ./gradlew :androidApp:assembleDebug :androidApp:testDebugUnitTest
+      - uses: actions/upload-artifact@v4
+        with:
+          name: badiya-debug-apk
+          path: androidApp/build/outputs/apk/debug/*.apk
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: test-reports
+          path: "**/build/reports/tests/"
+
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Shared tests (iOS simulator)
+        run: ./gradlew :shared:domain:iosSimulatorArm64Test
+      - name: Build the shared framework
+        run: ./gradlew :shared:sdk:assembleBadiyaKitDebugXCFramework
+      - name: Build the iOS app
+        if: hashFiles('iosApp/project.yml') != ''
+        run: |
+          brew install xcodegen
+          cd iosApp && xcodegen generate
+          xcodebuild -project Badiya.xcodeproj -scheme Badiya -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+
+  data-pipeline:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: data-pipeline
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt && python -m pytest -q

@@ -1,0 +1,30 @@
+CREATE TABLE pack (
+    id TEXT NOT NULL PRIMARY KEY,
+    region_id TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    pro INTEGER NOT NULL,
+    license TEXT NOT NULL,
+    attribution TEXT NOT NULL,
+    url TEXT NOT NULL,
+    bytes INTEGER NOT NULL,
+    sha256 TEXT NOT NULL,
+    status TEXT NOT NULL,
+    downloaded_bytes INTEGER NOT NULL DEFAULT 0,
+    local_path TEXT,
+    version TEXT NOT NULL
+);
+
+allPacks:
+SELECT * FROM pack;
+
+packById:
+SELECT * FROM pack WHERE id = ?;
+
+upsertPack:
+INSERT OR REPLACE INTO pack VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+setPackStatus:
+UPDATE pack SET status = ?, downloaded_bytes = ?, local_path = coalesce(?, local_path) WHERE id = ?;
+
+deletePack:
+DELETE FROM pack WHERE id = ?;

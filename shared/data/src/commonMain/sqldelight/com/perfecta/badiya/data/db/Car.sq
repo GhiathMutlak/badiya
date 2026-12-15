@@ -1,0 +1,18 @@
+CREATE TABLE car (
+    slot INTEGER NOT NULL PRIMARY KEY CHECK (slot = 0),
+    lat REAL NOT NULL,
+    lon REAL NOT NULL,
+    accuracy_m REAL NOT NULL,
+    saved_at INTEGER NOT NULL,
+    track_id TEXT,
+    from_seq INTEGER
+);
+
+getCar:
+SELECT * FROM car WHERE slot = 0;
+
+saveCar:
+INSERT OR REPLACE INTO car VALUES (0, ?, ?, ?, ?, ?, ?);
+
+clearCar:
+DELETE FROM car;
