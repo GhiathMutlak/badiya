@@ -92,13 +92,13 @@ final class MapModel: ObservableObject {
 
     init() {
         restyle()
-        mapWatch = sdk.watch(flow: sdk.hasMap) { v in MainActor.assumeIsolated { self.hasMap = (v as? Flag)?.on ?? false } }
+        mapWatch = sdk.watchHasMap { v in MainActor.assumeIsolated { self.hasMap = v.on } }
     }
 
     func restyle() {
         styleWatch?.cancel()
-        styleWatch = sdk.watch(flow: sdk.mapStyle(hillshade: hillshade, contours: contours, imagery: imagery, glyphsDir: glyphs)) { v in
-            MainActor.assumeIsolated { if let s = v as? String { self.style = s } }
+        styleWatch = sdk.watchMapStyle(hillshade: hillshade, contours: contours, imagery: imagery, glyphsDir: glyphs) { v in
+            MainActor.assumeIsolated { self.style = v }
         }
     }
 }

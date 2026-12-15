@@ -30,7 +30,7 @@ struct TracksView: View {
         }
         .background(Palette.night)
         .navigationTitle(L("my_tracks"))
-        .onAppear { live.start { sdk.watch(flow: sdk.tracksFlow, onEach: $0) } }
+        .onAppear { live.start { sdk.watchTracks(onEach: $0) } }
     }
 }
 
@@ -65,7 +65,7 @@ struct TrackDetailView: View {
         .confirmationDialog(L("delete_track_title"), isPresented: $confirmDelete, titleVisibility: .visible) {
             Button(L("delete"), role: .destructive) { _ = sdk.deleteTrack(id: trackId); dismiss() }
         } message: { Text(L("delete_track_body")) }
-        .onAppear { live.start { sdk.watch(flow: sdk.trackStats(trackId: trackId), onEach: $0) } }
+        .onAppear { live.start { cb in sdk.watchTrackStats(trackId: trackId) { cb($0) } } }
         .task {
             if let xml = try? await sdk.exportGpx(trackId: trackId) {
                 let url = FileManager.default.temporaryDirectory.appendingPathComponent("badiya-\(trackId.prefix(8)).gpx")

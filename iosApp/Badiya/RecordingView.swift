@@ -59,7 +59,7 @@ struct RecordingView: View {
         }
         .navigationDestination(item: $finishedId) { id in TrackDetailView(trackId: id) }
         .onChange(of: r?.trackId, initial: true) { _, id in
-            if let id { points.start { sdk.watch(flow: sdk.trackLine(trackId: id), onEach: $0) } } else { points.stop() }
+            if let id { points.start { sdk.watchTrackLine(trackId: id, onEach: $0) } } else { points.stop() }
         }
     }
 }

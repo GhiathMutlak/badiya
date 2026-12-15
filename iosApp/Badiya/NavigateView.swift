@@ -69,7 +69,7 @@ struct NavigateView: View {
         .task {
             if start == nil, let l = model.location { start = (l.lat, l.lon) }
             if let trackId {
-                points.start { sdk.watch(flow: sdk.trackLine(trackId: trackId), onEach: $0) }
+                points.start { sdk.watchTrackLine(trackId: trackId, onEach: $0) }
                 trackback = try? await sdk.trackback(trackId: trackId)
             }
         }

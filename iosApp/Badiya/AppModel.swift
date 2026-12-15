@@ -23,11 +23,11 @@ final class AppModel: ObservableObject {
         sdk.start(catalogUrl: catalog, proEnabled: false)
         today = sdk.today()
         watches = [
-            sdk.watch(flow: sdk.locationFlow) { v in MainActor.assumeIsolated { self.location = (v as? LocationState)?.location } },
-            sdk.watch(flow: sdk.headingFlow) { v in MainActor.assumeIsolated { if let h = v as? HeadingUi { self.heading = h } } },
-            sdk.watch(flow: sdk.gpsQuality) { v in MainActor.assumeIsolated { if let q = v as? String { self.quality = q } } },
-            sdk.watch(flow: sdk.recordingFlow) { v in MainActor.assumeIsolated { self.recording = v as? RecordingUi } },
-            sdk.watch(flow: sdk.onboardingDone) { v in MainActor.assumeIsolated { self.onboardingDone = (v as? Flag)?.on } },
+            sdk.watchLocation { v in MainActor.assumeIsolated { self.location = v.location } },
+            sdk.watchHeading { v in MainActor.assumeIsolated { self.heading = v } },
+            sdk.watchGpsQuality { v in MainActor.assumeIsolated { self.quality = v } },
+            sdk.watchRecording { v in MainActor.assumeIsolated { self.recording = v } },
+            sdk.watchOnboarding { v in MainActor.assumeIsolated { self.onboardingDone = v.on } },
         ]
         ticker = Task {
                 while !Task.isCancelled {
@@ -52,11 +52,11 @@ final class Live<T>: ObservableObject {
 
     init(_ initial: T) { value = initial }
 
-    /// `begin` starts the watch with the callback it is given, e.g. `{ sdk.watch(flow: sdk.tracksFlow, onEach: $0) }`.
-    func start(_ begin: (@escaping (Any?) -> Void) -> Watch) {
+    /// `begin` starts the watch with the callback it is given, e.g. `{ sdk.watchTracks(onEach: $0) }`.
+    func start(_ begin: (@escaping (T) -> Void) -> Watch) {
         watch?.cancel()
         watch = begin { [weak self] v in
-            MainActor.assumeIsolated { if let t = v as? T { self?.value = t } }
+            MainActor.assumeIsolated { self?.value = v }
         }
     }
 

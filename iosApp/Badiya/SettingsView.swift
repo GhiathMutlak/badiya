@@ -52,8 +52,8 @@ struct PacksView: View {
         .navigationTitle(L("map_packs"))
         .task { _ = sdk.refreshCatalog() }
         .onAppear {
-            regionsLive.start { sdk.watch(flow: sdk.regionsFlow, onEach: $0) }
-            attributionsLive.start { sdk.watch(flow: sdk.attributions, onEach: $0) }
+            regionsLive.start { sdk.watchRegions(onEach: $0) }
+            attributionsLive.start { sdk.watchAttributions(onEach: $0) }
         }
     }
 

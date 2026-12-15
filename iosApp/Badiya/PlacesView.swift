@@ -12,9 +12,7 @@ final class PlacesModel: ObservableObject {
 
     func reload() {
         watch?.cancel()
-        watch = sdk.watch(flow: sdk.nearbyPlaces(filterId: filter, query: query)) { v in
-            MainActor.assumeIsolated { if let r = v as? [PlaceRowUi] { self.rows = r } }
-        }
+        watch = sdk.watchPlaces(filterId: filter, query: query) { v in MainActor.assumeIsolated { self.rows = v } }
     }
 }
 

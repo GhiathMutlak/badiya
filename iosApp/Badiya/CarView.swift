@@ -5,6 +5,7 @@ import BadiyaKit
 struct CarView: View {
     @EnvironmentObject var model: AppModel
     @StateObject private var state = Live<CarState?>(nil)
+    // Optional so the screen can tell "not loaded yet" from "no car saved".
 
     var body: some View {
         let loaded = state.value != nil
@@ -73,7 +74,7 @@ struct CarView: View {
         .background(Palette.night)
         .navigationTitle(L("my_car"))
         .toolbar { ToolbarItem(placement: .topBarTrailing) { GpsChip(quality: model.quality, accuracy: model.location?.accuracy) } }
-        .onAppear { state.start { sdk.watch(flow: sdk.carFlow, onEach: $0) } }
+        .onAppear { state.start { cb in sdk.watchCar { cb($0) } } }
     }
 }
 

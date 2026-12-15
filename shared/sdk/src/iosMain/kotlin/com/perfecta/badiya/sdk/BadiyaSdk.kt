@@ -100,7 +100,23 @@ object BadiyaSdk {
      * Calls [onEach] on the main thread with every value of [flow] until the
      * returned [Watch] is cancelled. Plain callbacks keep Swift free of Flow types.
      */
-    fun watch(flow: Flow<Any?>, onEach: (Any?) -> Unit): Watch = Watch(mainScope.launch { flow.collect { onEach(it) } })
+    private fun <T> watch(flow: Flow<T>, onEach: (T) -> Unit): Watch = Watch(mainScope.launch { flow.collect { onEach(it) } })
+
+    fun watchLocation(onEach: (LocationState) -> Unit) = watch(locationFlow, onEach)
+    fun watchHeading(onEach: (HeadingUi) -> Unit) = watch(headingFlow, onEach)
+    fun watchGpsQuality(onEach: (String) -> Unit) = watch(gpsQuality, onEach)
+    fun watchRecording(onEach: (RecordingUi) -> Unit) = watch(recordingFlow, onEach)
+    fun watchOnboarding(onEach: (Flag) -> Unit) = watch(onboardingDone, onEach)
+    fun watchPlaces(filterId: String, query: String, onEach: (List<PlaceRowUi>) -> Unit) = watch(nearbyPlaces(filterId, query), onEach)
+    fun watchHasMap(onEach: (Flag) -> Unit) = watch(hasMap, onEach)
+    fun watchMapStyle(hillshade: Boolean, contours: Boolean, imagery: Boolean, glyphsDir: String, onEach: (String) -> Unit) =
+        watch(mapStyle(hillshade, contours, imagery, glyphsDir), onEach)
+    fun watchTrackLine(trackId: String, onEach: (List<GeoPoint>) -> Unit) = watch(trackLine(trackId), onEach)
+    fun watchCar(onEach: (CarState) -> Unit) = watch(carFlow, onEach)
+    fun watchTracks(onEach: (List<TrackRowUi>) -> Unit) = watch(tracksFlow, onEach)
+    fun watchTrackStats(trackId: String, onEach: (TrackStatsState) -> Unit) = watch(trackStats(trackId), onEach)
+    fun watchRegions(onEach: (List<RegionUi>) -> Unit) = watch(regionsFlow, onEach)
+    fun watchAttributions(onEach: (List<String>) -> Unit) = watch(attributions, onEach)
     val hub: LocationHub get() = k.get()
     val tracks: TrackRepository get() = k.get()
     val places: SqlPlaceRepository get() = k.get()
