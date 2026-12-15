@@ -27,7 +27,7 @@ jobs:
           java-version: "21"
       - uses: gradle/actions/setup-gradle@v4
       - name: Record
-        run: ./gradlew :androidApp:recordRoborazziDebug --tests '*ScreenshotTest*'
+        run: ./gradlew :androidApp:testDebugUnitTest --rerun -Proborazzi.test.record=true --tests '*ScreenshotTest*'
       - name: Publish to the screenshots branch
         run: |
           mkdir -p /tmp/shots && cp androidApp/screenshots/*.png /tmp/shots/

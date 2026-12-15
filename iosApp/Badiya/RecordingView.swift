@@ -6,15 +6,14 @@ import CoreLocation
 struct RecordingView: View {
     @EnvironmentObject var model: AppModel
     @StateObject private var map = MapModel()
-    @State private var line: [CLLocationCoordinate2D] = []
-    @State private var started = Date()
+    @StateObject private var points = Live<[GeoPoint]>([])
     @Environment(\.dismiss) private var dismiss
     @State private var finishedId: String?
 
     var body: some View {
         let r = model.recording
         ZStack(alignment: .bottom) {
-            if !map.style.isEmpty { BadiyaMapView(styleJSON: map.style, track: line).ignoresSafeArea() }
+            if !map.style.isEmpty { BadiyaMapView(styleJSON: map.style, track: points.value.map { CLLocationCoordinate2D(latitude: $0.lat, longitude: $0.lon) }).ignoresSafeArea() }
             VStack {
                 HStack(spacing: 10) {
                     Circle().fill(r?.paused == true ? Palette.sand : Palette.sadu).frame(width: 10, height: 10)
@@ -59,9 +58,8 @@ struct RecordingView: View {
             .background(UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28).fill(Palette.night).ignoresSafeArea(edges: .bottom))
         }
         .navigationDestination(item: $finishedId) { id in TrackDetailView(trackId: id) }
-        .task(id: r?.trackId) {
-            guard let id = r?.trackId else { return }
-            for await pts in sdk.trackLine(trackId: id) { line = pts.map { CLLocationCoordinate2D(latitude: $0.lat, longitude: $0.lon) } }
+        .onChange(of: r?.trackId, initial: true) { _, id in
+            if let id { points.start { sdk.watch(flow: sdk.trackLine(trackId: id), onEach: $0) } } else { points.stop() }
         }
     }
 }

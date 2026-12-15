@@ -6,14 +6,15 @@ final class PlacesModel: ObservableObject {
     @Published var rows: [PlaceRowUi] = []
     @Published var filter = "ALL" { didSet { reload() } }
     @Published var query = "" { didSet { reload() } }
-    private var task: Task<Void, Never>?
+    private var watch: Watch?
 
     init() { reload() }
 
     func reload() {
-        task?.cancel()
-        let (f, q) = (filter, query)
-        task = Task { for await r in sdk.nearbyPlaces(filterId: f, query: q) { self.rows = r } }
+        watch?.cancel()
+        watch = sdk.watch(flow: sdk.nearbyPlaces(filterId: filter, query: query)) { v in
+            MainActor.assumeIsolated { if let r = v as? [PlaceRowUi] { self.rows = r } }
+        }
     }
 }
 

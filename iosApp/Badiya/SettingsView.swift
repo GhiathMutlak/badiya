@@ -3,10 +3,12 @@ import BadiyaKit
 
 struct PacksView: View {
     @EnvironmentObject var model: AppModel
-    @State private var regions: [RegionUi] = []
-    @State private var attributions: [String] = []
+    @StateObject private var regionsLive = Live<[RegionUi]>([])
+    @StateObject private var attributionsLive = Live<[String]>([])
 
     var body: some View {
+        let regions = regionsLive.value
+        let attributions = attributionsLive.value
         List {
             Text(L("packs_intro")).font(Typeface.body).foregroundStyle(Palette.ashLight).listRowBackground(Palette.night)
             if regions.isEmpty {
@@ -49,8 +51,10 @@ struct PacksView: View {
         .listStyle(.plain).scrollContentBackground(.hidden).background(Palette.night)
         .navigationTitle(L("map_packs"))
         .task { _ = sdk.refreshCatalog() }
-        .task { for await r in sdk.regionsFlow { regions = r } }
-        .task { for await a in sdk.attributions { attributions = a } }
+        .onAppear {
+            regionsLive.start { sdk.watch(flow: sdk.regionsFlow, onEach: $0) }
+            attributionsLive.start { sdk.watch(flow: sdk.attributions, onEach: $0) }
+        }
     }
 
     private func freeBytes() -> Int64 {

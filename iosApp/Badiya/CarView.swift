@@ -4,11 +4,11 @@ import BadiyaKit
 /// Where is my car (CAR-01..04).
 struct CarView: View {
     @EnvironmentObject var model: AppModel
-    @State private var car: ParkedCar?
-    @State private var loaded = false
+    @StateObject private var state = Live<CarState?>(nil)
 
     var body: some View {
-        let ui = car.map { sdk.carUi(c: $0) }
+        let loaded = state.value != nil
+        let ui = state.value?.car.map { sdk.carUi(c: $0) }
         let _ = model.now
         VStack(spacing: 14) {
             if !loaded {
@@ -73,7 +73,7 @@ struct CarView: View {
         .background(Palette.night)
         .navigationTitle(L("my_car"))
         .toolbar { ToolbarItem(placement: .topBarTrailing) { GpsChip(quality: model.quality, accuracy: model.location?.accuracy) } }
-        .task { for await c in sdk.carFlow { car = c; loaded = true } }
+        .onAppear { state.start { sdk.watch(flow: sdk.carFlow, onEach: $0) } }
     }
 }
 

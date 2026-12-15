@@ -2,8 +2,9 @@ import SwiftUI
 import BadiyaKit
 
 struct TracksView: View {
-    @State private var tracks: [TrackRowUi] = []
+    @StateObject private var live = Live<[TrackRowUi]>([])
     var body: some View {
+        let tracks = live.value
         Group {
             if tracks.isEmpty {
                 VStack { EmptyStateView(title: L("no_tracks_title"), message: L("no_tracks_body")); Spacer() }
@@ -29,18 +30,19 @@ struct TracksView: View {
         }
         .background(Palette.night)
         .navigationTitle(L("my_tracks"))
-        .task { for await t in sdk.tracksFlow { tracks = t } }
+        .onAppear { live.start { sdk.watch(flow: sdk.tracksFlow, onEach: $0) } }
     }
 }
 
 struct TrackDetailView: View {
     let trackId: String
-    @State private var stats: TrackStatsUi?
+    @StateObject private var live = Live<TrackStatsState?>(nil)
     @State private var gpxURL: URL?
     @State private var confirmDelete = false
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
+        let stats = live.value?.stats
         VStack(alignment: .leading, spacing: 18) {
             if let s = stats {
                 HStack { Stat(label: L("distance"), value: s.distance.value, unit: s.distance.unit); Spacer(); Stat(label: L("duration"), value: s.duration) }
@@ -63,13 +65,13 @@ struct TrackDetailView: View {
         .confirmationDialog(L("delete_track_title"), isPresented: $confirmDelete, titleVisibility: .visible) {
             Button(L("delete"), role: .destructive) { _ = sdk.deleteTrack(id: trackId); dismiss() }
         } message: { Text(L("delete_track_body")) }
+        .onAppear { live.start { sdk.watch(flow: sdk.trackStats(trackId: trackId), onEach: $0) } }
         .task {
             if let xml = try? await sdk.exportGpx(trackId: trackId) {
                 let url = FileManager.default.temporaryDirectory.appendingPathComponent("badiya-\(trackId.prefix(8)).gpx")
                 try? xml.write(to: url, atomically: true, encoding: .utf8)
                 gpxURL = url
             }
-            for await s in sdk.trackStats(trackId: trackId) { stats = s }
         }
     }
 }

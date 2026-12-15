@@ -14,30 +14,55 @@ final class AppModel: ObservableObject {
     @Published var recording: RecordingUi?
     @Published var onboardingDone: Bool?
 
-    private var tasks: [Task<Void, Never>] = []
+    private var watches: [Watch] = []
+    private var ticker: Task<Void, Never>?
 
     init() {
         let catalog = Bundle.main.object(forInfoDictionaryKey: "BadiyaCatalogURL") as? String
             ?? "https://github.com/GhiathMutlak/badiya/releases/download/catalog/catalog.json"
         sdk.start(catalogUrl: catalog, proEnabled: false)
         today = sdk.today()
-        tasks = [
-            Task { for await v in sdk.locationFlow { self.location = v } },
-            Task { for await v in sdk.headingFlow { self.heading = v } },
-            Task { for await v in sdk.gpsQuality { self.quality = v } },
-            Task { for await v in sdk.recordingFlow { self.recording = v } },
-            Task { for await v in sdk.onboardingDone { self.onboardingDone = v.on } },
-            Task {
+        watches = [
+            sdk.watch(flow: sdk.locationFlow) { v in MainActor.assumeIsolated { self.location = (v as? LocationState)?.location } },
+            sdk.watch(flow: sdk.headingFlow) { v in MainActor.assumeIsolated { if let h = v as? HeadingUi { self.heading = h } } },
+            sdk.watch(flow: sdk.gpsQuality) { v in MainActor.assumeIsolated { if let q = v as? String { self.quality = q } } },
+            sdk.watch(flow: sdk.recordingFlow) { v in MainActor.assumeIsolated { self.recording = v as? RecordingUi } },
+            sdk.watch(flow: sdk.onboardingDone) { v in MainActor.assumeIsolated { self.onboardingDone = (v as? Flag)?.on } },
+        ]
+        ticker = Task {
                 while !Task.isCancelled {
                     self.now = Date()
                     if Int(self.now.timeIntervalSince1970) % 60 == 0 || self.today == nil { self.today = sdk.today() }
                     try? await Task.sleep(nanoseconds: 1_000_000_000)
                 }
-            },
-        ]
+            }
     }
 
-    deinit { tasks.forEach { $0.cancel() } }
+    deinit {
+        watches.forEach { $0.cancel() }
+        ticker?.cancel()
+    }
+}
+
+/// The latest value of a shared Kotlin flow, for SwiftUI. Stops watching when released.
+@MainActor
+final class Live<T>: ObservableObject {
+    @Published private(set) var value: T
+    private var watch: Watch?
+
+    init(_ initial: T) { value = initial }
+
+    /// `begin` starts the watch with the callback it is given, e.g. `{ sdk.watch(flow: sdk.tracksFlow, onEach: $0) }`.
+    func start(_ begin: (@escaping (Any?) -> Void) -> Watch) {
+        watch?.cancel()
+        watch = begin { [weak self] v in
+            MainActor.assumeIsolated { if let t = v as? T { self?.value = t } }
+        }
+    }
+
+    func stop() { watch?.cancel(); watch = nil }
+
+    deinit { watch?.cancel() }
 }
 
 /// The places a screen can push to.

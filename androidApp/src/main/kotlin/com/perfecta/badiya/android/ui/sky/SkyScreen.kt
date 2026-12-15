@@ -117,7 +117,7 @@ fun SkyScreen(onBack: () -> Unit, vm: SkyViewModel = koinViewModel()) {
                     if (s.magnitude < 1.0 || isPicked || s.nameEn == "Polaris" || s.nameEn == "Pleiades") {
                         val lay = measurer.measure(if (ar) s.nameAr else s.nameEn,
                             TextStyle(fontFamily = ReadexPro, fontSize = 11.sp, color = if (isPicked) Badiya.Sand else Badiya.AshLight))
-                        val at = p + Offset(-lay.size.width / 2f, radius + 4)
+                        val at = Offset((p.x - lay.size.width / 2f).coerceIn(0f, size.width - lay.size.width), p.y + radius + 4)
                         val box = androidx.compose.ui.geometry.Rect(at, androidx.compose.ui.geometry.Size(lay.size.width.toFloat(), lay.size.height.toFloat()))
                         if (isPicked || taken.none { it.overlaps(box) }) { drawText(lay, topLeft = at); taken += box }
                     }

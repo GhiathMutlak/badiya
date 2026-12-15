@@ -94,6 +94,13 @@ object BadiyaSdk {
     }
 
     private val location: IosLocation get() = k.get()
+    private val mainScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+
+    /**
+     * Calls [onEach] on the main thread with every value of [flow] until the
+     * returned [Watch] is cancelled. Plain callbacks keep Swift free of Flow types.
+     */
+    fun watch(flow: Flow<Any?>, onEach: (Any?) -> Unit): Watch = Watch(mainScope.launch { flow.collect { onEach(it) } })
     val hub: LocationHub get() = k.get()
     val tracks: TrackRepository get() = k.get()
     val places: SqlPlaceRepository get() = k.get()
@@ -110,7 +117,7 @@ object BadiyaSdk {
     /** Flows shaped for SwiftUI: no nullable primitives, no Kotlin enums to switch on. */
     val gpsQuality: Flow<String> get() = hub.quality.map { it.name.lowercase() }
     val headingFlow: Flow<HeadingUi> get() = hub.heading.map { h -> HeadingUi(h?.trueDeg ?: 0.0, h != null) }
-    val locationFlow: Flow<LocationUi?> get() = hub.fix.map { f -> f?.let { ui.location(it, settings.settings.value.coordinateFormat) } }
+    val locationFlow: Flow<LocationState> get() = hub.fix.map { f -> LocationState(f?.let { ui.location(it, settings.settings.value.coordinateFormat) }) }
     val recordingFlow: Flow<RecordingUi> get() = recorder.state.map { s ->
         RecordingUi(s.trackId, s.state == TrackState.RECORDING, s.state == TrackState.PAUSED, ui.distance(s.stats.distanceM), s.stopCount)
     }
@@ -124,9 +131,9 @@ object BadiyaSdk {
         com.perfecta.badiya.domain.geo.Geo.distanceMeters(GeoPoint(aLat, aLon), GeoPoint(bLat, bLon))
     fun bearingBetween(aLat: Double, aLon: Double, bLat: Double, bLon: Double): Double =
         com.perfecta.badiya.domain.geo.Geo.bearing(GeoPoint(aLat, aLon), GeoPoint(bLat, bLon))
-    fun trackStats(trackId: String): Flow<TrackStatsUi?> = tracks.observeTrack(trackId).map { t ->
-        t?.let { TrackStatsUi(it.name, ui.distance(it.stats.distanceM), ui.clockText(it.stats.elapsedSeconds), ui.speed(it.stats.averageMovingSpeedMps),
-            ui.speed(it.stats.maxSpeedMps), it.stats.ascentM.toInt(), it.stats.descentM.toInt()) }
+    fun trackStats(trackId: String): Flow<TrackStatsState> = tracks.observeTrack(trackId).map { t ->
+        TrackStatsState(t?.let { TrackStatsUi(it.name, ui.distance(it.stats.distanceM), ui.clockText(it.stats.elapsedSeconds), ui.speed(it.stats.averageMovingSpeedMps),
+            ui.speed(it.stats.maxSpeedMps), it.stats.ascentM.toInt(), it.stats.descentM.toInt()) })
     }
     suspend fun exportGpx(trackId: String): String {
         val t = tracks.points(trackId)
@@ -183,7 +190,7 @@ object BadiyaSdk {
     }
 
     fun carUi(c: ParkedCar): CarUi = ui.car(c, hub.fix.value ?: hub.lastFix.value, hub.heading.value?.trueDeg)
-    val carFlow: Flow<ParkedCar?> get() = car.observe()
+    val carFlow: Flow<CarState> get() = car.observe().map { CarState(it) }
     fun saveCarHere() = scope.launch {
         val f = hub.fix.value ?: hub.lastFix.value ?: return@launch
         val rec = recorder.state.value
@@ -280,3 +287,11 @@ object BadiyaSdk {
     fun setCoordinateFormat(formatId: String) = scope.launch { settings.update { it.copy(coordinateFormat = CoordinateFormat.valueOf(formatId)) } }
     val coordinateFormatId: String get() = settings.settings.value.coordinateFormat.name
 }
+
+class Watch internal constructor(private val job: Job) {
+    fun cancel() = job.cancel()
+}
+
+data class LocationState(val location: LocationUi?)
+data class CarState(val car: ParkedCar?)
+data class TrackStatsState(val stats: TrackStatsUi?)

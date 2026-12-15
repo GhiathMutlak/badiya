@@ -86,19 +86,20 @@ final class MapModel: ObservableObject {
     @Published var hillshade = true
     @Published var contours = true
     @Published var imagery = false { didSet { restyle() } }
-    private var styleTask: Task<Void, Never>?
-    private var mapTask: Task<Void, Never>?
+    private var styleWatch: Watch?
+    private var mapWatch: Watch?
     let glyphs = Bundle.main.bundlePath + "/Glyphs"
 
     init() {
         restyle()
-        mapTask = Task { for await f in sdk.hasMap { self.hasMap = f.on } }
+        mapWatch = sdk.watch(flow: sdk.hasMap) { v in MainActor.assumeIsolated { self.hasMap = (v as? Flag)?.on ?? false } }
     }
 
     func restyle() {
-        styleTask?.cancel()
-        let (h, c, i) = (hillshade, contours, imagery)
-        styleTask = Task { for await s in sdk.mapStyle(hillshade: h, contours: c, imagery: i, glyphsDir: glyphs) { self.style = s } }
+        styleWatch?.cancel()
+        styleWatch = sdk.watch(flow: sdk.mapStyle(hillshade: hillshade, contours: contours, imagery: imagery, glyphsDir: glyphs)) { v in
+            MainActor.assumeIsolated { if let s = v as? String { self.style = s } }
+        }
     }
 }
 

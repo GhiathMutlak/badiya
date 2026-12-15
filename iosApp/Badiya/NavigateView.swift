@@ -10,7 +10,7 @@ struct NavigateView: View {
     let trackId: String?
     @State private var start: (Double, Double)?
     @State private var trackback: Trackback?
-    @State private var line: [CLLocationCoordinate2D] = []
+    @StateObject private var points = Live<[GeoPoint]>([])
     @StateObject private var map = MapModel()
     @Environment(\.dismiss) private var dismiss
 
@@ -20,7 +20,8 @@ struct NavigateView: View {
         let _ = model.now // refresh every second
         ZStack(alignment: .bottom) {
             if !map.style.isEmpty {
-                BadiyaMapView(styleJSON: map.style, navLine: navLine(g, tb), track: line).ignoresSafeArea()
+                BadiyaMapView(styleJSON: map.style, navLine: navLine(g, tb),
+                              track: points.value.map { CLLocationCoordinate2D(latitude: $0.lat, longitude: $0.lon) }).ignoresSafeArea()
             }
             VStack {
                 let off = tb?.offTrack == true
@@ -68,10 +69,8 @@ struct NavigateView: View {
         .task {
             if start == nil, let l = model.location { start = (l.lat, l.lon) }
             if let trackId {
+                points.start { sdk.watch(flow: sdk.trackLine(trackId: trackId), onEach: $0) }
                 trackback = try? await sdk.trackback(trackId: trackId)
-                for await pts in sdk.trackLine(trackId: trackId) {
-                    line = pts.map { CLLocationCoordinate2D(latitude: $0.lat, longitude: $0.lon) }
-                }
             }
         }
         .onChange(of: model.location?.lat) { _ in if start == nil, let l = model.location { start = (l.lat, l.lon) } }
