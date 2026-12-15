@@ -3,7 +3,8 @@
 
 REGION   ?= riyadh-east
 VERSION  ?= $(shell date -u +%Y.%m)
-BASE_URL ?= https://packs.example.com
+REPO     ?= GhiathMutlak/badiya
+BASE_URL ?= https://github.com/$(REPO)/releases/download/packs-$(VERSION)
 PY       ?= python3
 
 BBOX    := $(shell $(PY) -c "from pipeline.common import get_region as g; print(','.join(map(str, g('$(REGION)')['bbox'])))")
@@ -16,7 +17,7 @@ OSM_REG  := data/osm/$(REGION).osm.pbf
 RDIR     := out/$(REGION)
 PLANETILER := data/planetiler.jar
 
-.PHONY: build base desert places dem imagery coverage catalog upload test clean
+.PHONY: build base desert places dem imagery coverage catalog upload release test clean
 
 build: base desert places dem $(if $(IMAGERY),imagery) coverage
 
@@ -63,10 +64,28 @@ coverage:
 catalog:
 	$(PY) -m pipeline.catalog $(VERSION) $(BASE_URL)
 
-# Needs S3_BUCKET and S3_ENDPOINT (e.g. Cloudflare R2) plus AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY.
-upload:
-	aws s3 sync out/ s3://$(S3_BUCKET)/packs/$(VERSION)/ --endpoint-url $(S3_ENDPOINT) \
-	  --exclude "*" --include "*.pmtiles" --include "places_*.geojson"
+# Flat copies of every pack, named as catalog.json expects (<region>--<file>).
+staging:
+	rm -rf out/_assets && mkdir -p out/_assets
+	for f in out/*/*.pmtiles out/*/places_*.geojson; do \
+	  [ -e "$$f" ] || continue; r=$$(basename $$(dirname $$f)); cp "$$f" "out/_assets/$$r--$$(basename $$f)"; done
+
+# Free hosting: one GitHub pre-release per pack version, plus a fixed "catalog" pre-release
+# whose catalog.json the app reads. Needs the gh CLI with a token that can write releases.
+release: staging
+	gh release view packs-$(VERSION) -R $(REPO) >/dev/null 2>&1 || \
+	  gh release create packs-$(VERSION) -R $(REPO) --prerelease --title "Map packs $(VERSION)" \
+	    --notes "Offline map packs built by the data pipeline. Licences and attributions are in catalog.json."
+	gh release upload packs-$(VERSION) -R $(REPO) --clobber out/_assets/*
+	gh release view catalog -R $(REPO) >/dev/null 2>&1 || \
+	  gh release create catalog -R $(REPO) --prerelease --title "Pack catalog" \
+	    --notes "catalog.json for the app. Updated by every pack build."
+	gh release upload catalog -R $(REPO) --clobber out/catalog.json
+
+# Alternative hosting. Needs S3_BUCKET and S3_ENDPOINT (e.g. Cloudflare R2) plus AWS keys,
+# and BASE_URL pointing at the bucket's packs/<version>/ folder.
+upload: staging
+	aws s3 sync out/_assets/ s3://$(S3_BUCKET)/packs/$(VERSION)/ --endpoint-url $(S3_ENDPOINT)
 	aws s3 cp out/catalog.json s3://$(S3_BUCKET)/catalog.json --endpoint-url $(S3_ENDPOINT) \
 	  --cache-control "max-age=300" --content-type application/json
 

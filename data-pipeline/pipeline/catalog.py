@@ -3,6 +3,9 @@
 This replaces an API server in the MVP (see the spec's Backend decision).
 
 Usage: python -m pipeline.catalog <version> <base-url>
+
+<base-url> is the folder holding this version's packs, e.g.
+https://github.com/<owner>/<repo>/releases/download/packs-<version>
 """
 from __future__ import annotations
 
@@ -35,6 +38,11 @@ PACKS = {
 }
 
 
+def asset_name(region_id: str, fname: str) -> str:
+    """Flat file name, so packs can be hosted as GitHub release assets or in one bucket folder."""
+    return f"{region_id}--{fname}"
+
+
 def build(version: str, base_url: str, out_dir=OUT) -> dict:
     regions = []
     for r in load_regions()["regions"]:
@@ -47,7 +55,7 @@ def build(version: str, base_url: str, out_dir=OUT) -> dict:
             packs.append({
                 "id": f"{r['id']}/{meta['kind']}",
                 **meta,
-                "url": f"{base_url.rstrip('/')}/packs/{version}/{r['id']}/{fname}",
+                "url": f"{base_url.rstrip('/')}/{asset_name(r['id'], fname)}",
                 "bytes": p.stat().st_size,
                 "sha256": sha256_file(p),
             })

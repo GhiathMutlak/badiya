@@ -8,7 +8,7 @@ plugins {
 kotlin {
     android {
         namespace = "com.perfecta.badiya.data"
-        compileSdk = 36
+        compileSdk = 37
         minSdk = 26
         withHostTest {}
     }

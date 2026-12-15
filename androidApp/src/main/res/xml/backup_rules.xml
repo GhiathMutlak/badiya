@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <include domain="database" path="badiya.db" />
+    <include domain="sharedpref" path="badiya.xml" />
+    <exclude domain="file" path="packs/" />
+</full-backup-content>

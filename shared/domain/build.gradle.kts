@@ -6,8 +6,9 @@ plugins {
 kotlin {
     android {
         namespace = "com.perfecta.badiya.domain"
-        compileSdk = 36
+        compileSdk = 37
         minSdk = 26
+        withHostTest {}
     }
     jvm()
     iosArm64()

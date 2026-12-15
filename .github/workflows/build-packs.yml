@@ -10,6 +10,9 @@ on:
         required: false
         default: ""
 
+permissions:
+  contents: write   # publishes packs as GitHub release assets
+
 concurrency:
   group: build-packs
   cancel-in-progress: false
@@ -74,11 +77,18 @@ jobs:
 
       - name: Write catalog
         env:
-          BASE_URL: ${{ secrets.PACKS_BASE_URL || 'https://packs.example.com' }}
-        run: make catalog BASE_URL="$BASE_URL"
+          PACKS_BASE_URL: ${{ secrets.PACKS_BASE_URL }}
+        run: |
+          if [ -n "$PACKS_BASE_URL" ]; then make catalog BASE_URL="$PACKS_BASE_URL"; else make catalog REPO="${{ github.repository }}"; fi
 
       - name: Coverage report in the run summary
         run: cat out/*/coverage.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publish as GitHub release assets
+        if: env.HAS_STORAGE != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: make release REPO="${{ github.repository }}"
 
       - name: Upload to object storage
         if: env.HAS_STORAGE == 'true'

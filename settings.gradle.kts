@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "badiya"
-include(":shared:domain", ":shared:data", ":shared:sdk")
+include(":shared:domain", ":shared:data", ":shared:sdk", ":androidApp")

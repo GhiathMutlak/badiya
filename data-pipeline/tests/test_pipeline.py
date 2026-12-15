@@ -96,7 +96,7 @@ def test_catalog_lists_only_built_packs(tmp_path):
     cat = catalog.build("2026.12", "https://cdn.example.com/", out_dir=tmp_path)
     packs = cat["regions"][0]["packs"]
     assert [p["kind"] for p in packs] == ["base", "imagery"]
-    assert packs[0]["url"] == "https://cdn.example.com/packs/2026.12/riyadh-east/base.pmtiles"
+    assert packs[0]["url"] == "https://cdn.example.com/riyadh-east--base.pmtiles"
     assert packs[0]["bytes"] == 10 and len(packs[0]["sha256"]) == 64
     assert packs[1]["pro"] is True and packs[0]["license"] == "ODbL-1.0"
 
