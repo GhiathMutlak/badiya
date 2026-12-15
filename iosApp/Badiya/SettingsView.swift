@@ -60,17 +60,17 @@ struct PacksView: View {
 }
 
 struct SettingsView: View {
-    @State private var format: CoordinateFormat = .decimal
+    @State private var format = sdk.coordinateFormatId
     var body: some View {
         Form {
             Section(L("coordinate_format")) {
                 Picker(L("coordinate_format"), selection: $format) {
-                    Text(L("fmt_decimal")).tag(CoordinateFormat.decimal)
-                    Text(L("fmt_dms")).tag(CoordinateFormat.dms)
-                    Text(L("fmt_ddm")).tag(CoordinateFormat.ddm)
-                    Text(L("fmt_utm")).tag(CoordinateFormat.utm)
+                    Text(L("fmt_decimal")).tag("DECIMAL")
+                    Text(L("fmt_dms")).tag("DMS")
+                    Text(L("fmt_ddm")).tag("DDM")
+                    Text(L("fmt_utm")).tag("UTM")
                 }
-                .onChange(of: format) { f in _ = sdk.setCoordinateFormat(f: f) }
+                .onChange(of: format) { f in _ = sdk.setCoordinateFormat(formatId: f) }
             }
             Section(L("language")) {
                 Button(L("follow_device")) { if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) } }

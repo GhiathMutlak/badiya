@@ -159,7 +159,10 @@ object BadiyaSdk {
 
     fun locationText(): LocationUi? = hub.lastFix.value?.let { ui.location(it, settings.settings.value.coordinateFormat) }
 
-    fun nearbyPlaces(filter: PlaceFilter, query: String): Flow<List<PlaceRowUi>> =
+    /** [filterId] is a PlaceFilter name: ALL, MINE, FAVORITES or RECENT. */
+    fun nearbyPlaces(filterId: String, query: String): Flow<List<PlaceRowUi>> = nearbyPlaces(PlaceFilter.valueOf(filterId), query)
+
+    private fun nearbyPlaces(filter: PlaceFilter, query: String): Flow<List<PlaceRowUi>> =
         combine(places.observeAll(), hub.lastFix) { all, fix ->
             val here = fix?.point
             val rows = when {
@@ -211,8 +214,7 @@ object BadiyaSdk {
     /** Kind ids and labels for the place editor; Swift passes the id back to [savePlace]. */
     val placeKindIds: List<String> get() = PlaceKind.entries.filter { it != PlaceKind.CAR }.map { it.name }
     fun kindLabelOf(id: String): String = kindLabel(PlaceKind.valueOf(id))
-    val placeFilters: List<PlaceFilter> get() = PlaceFilter.entries
-    val coordinateFormats: List<CoordinateFormat> get() = CoordinateFormat.entries
+
 
     // ---- Recording (background location while it runs) ----------------------
 
@@ -274,5 +276,7 @@ object BadiyaSdk {
     }
 
     fun setOnboardingDone() = scope.launch { settings.update { it.copy(onboardingDone = true) } }
-    fun setCoordinateFormat(f: CoordinateFormat) = scope.launch { settings.update { it.copy(coordinateFormat = f) } }
+    /** [formatId] is a CoordinateFormat name: DECIMAL, DMS, DDM or UTM. */
+    fun setCoordinateFormat(formatId: String) = scope.launch { settings.update { it.copy(coordinateFormat = CoordinateFormat.valueOf(formatId)) } }
+    val coordinateFormatId: String get() = settings.settings.value.coordinateFormat.name
 }

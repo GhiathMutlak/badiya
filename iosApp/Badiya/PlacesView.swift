@@ -4,7 +4,7 @@ import BadiyaKit
 @MainActor
 final class PlacesModel: ObservableObject {
     @Published var rows: [PlaceRowUi] = []
-    @Published var filter: PlaceFilter = .all { didSet { reload() } }
+    @Published var filter = "ALL" { didSet { reload() } }
     @Published var query = "" { didSet { reload() } }
     private var task: Task<Void, Never>?
 
@@ -13,7 +13,7 @@ final class PlacesModel: ObservableObject {
     func reload() {
         task?.cancel()
         let (f, q) = (filter, query)
-        task = Task { for await r in sdk.nearbyPlaces(filter: f, query: q) { self.rows = r } }
+        task = Task { for await r in sdk.nearbyPlaces(filterId: f, query: q) { self.rows = r } }
     }
 }
 
@@ -45,10 +45,10 @@ struct PlacesView: View {
 
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
-                    Chip(title: L("all"), selected: places.filter == .all) { places.filter = .all }
-                    Chip(title: L("my_places"), selected: places.filter == .mine) { places.filter = .mine }
-                    Chip(title: L("favorites"), selected: places.filter == .favorites) { places.filter = .favorites }
-                    Chip(title: L("recent"), selected: places.filter == .recent) { places.filter = .recent }
+                    Chip(title: L("all"), selected: places.filter == "ALL") { places.filter = "ALL" }
+                    Chip(title: L("my_places"), selected: places.filter == "MINE") { places.filter = "MINE" }
+                    Chip(title: L("favorites"), selected: places.filter == "FAVORITES") { places.filter = "FAVORITES" }
+                    Chip(title: L("recent"), selected: places.filter == "RECENT") { places.filter = "RECENT" }
                 }.padding(.horizontal, 16)
             }.padding(.vertical, 12)
 
