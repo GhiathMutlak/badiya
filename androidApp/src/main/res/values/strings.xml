@@ -124,6 +124,7 @@
     <string name="paste_hint">Paste any text or link with a location</string>
     <string name="swap_warning">Latitude and longitude look swapped: in this order the point falls outside the region.</string>
     <string name="use_corrected_order">Use the corrected order</string>
+    <string name="keep_as_typed">Keep it as typed</string>
     <string name="understood_location">Understood location</string>
     <string name="near_place">Near %1$s</string>
     <string name="from_you">%1$s from you</string>
@@ -207,7 +208,7 @@
     <string name="follow_device">Device language</string>
     <string name="coordinate_format">Coordinate format</string>
     <string name="off_track_alert">Off-track alert</string>
-    <string name="meters_n">%1$d m</string>
+    <string name="meters_n">%1$s m</string>
     <string name="keep_screen_on">Keep the screen on</string>
     <string name="keep_screen_on_body">Only while the app is open</string>
     <string name="safety">Safety</string>
@@ -223,7 +224,7 @@
     <string name="onb_title_3">Download your region</string>
     <string name="onb_body_3">Once while you\'re connected; after that the map works in the desert with no connection.</string>
     <plurals name="stops">
-        <item quantity="one">%d stop</item>
-        <item quantity="other">%d stops</item>
+        <item quantity="one">%1$s stop</item>
+        <item quantity="other">%1$s stops</item>
     </plurals>
 </resources>

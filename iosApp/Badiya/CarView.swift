@@ -80,7 +80,8 @@ struct CarView: View {
 struct CoordsView: View {
     @EnvironmentObject var model: AppModel
     @State var text: String
-    @State private var useSwap = false
+    /// nil until the user picks the typed order or the corrected one.
+    @State private var useSwap: Bool? = nil
 
     var body: some View {
         let parsed = sdk.parseCoordinates(text: text)
@@ -89,19 +90,38 @@ struct CoordsView: View {
                 TextField(L("paste_hint"), text: $text, axis: .vertical)
                     .lineLimit(3...6).font(Typeface.bodyLarge).padding(14)
                     .background(RoundedRectangle(cornerRadius: 14).stroke(Palette.outline))
-                    .onChange(of: text) { _ in useSwap = false }
+                    .onChange(of: text) { _ in useSwap = nil }
                 if !text.isEmpty && parsed == nil {
                     Text(L("coordinates_not_understood")).font(Typeface.body).foregroundStyle(Palette.saduLight)
                 }
                 if let p = parsed {
-                    if p.hasSwap && !useSwap {
+                    if p.hasSwap && useSwap == nil {
                         VStack(alignment: .leading, spacing: 10) {
                             Text(L("swap_warning")).font(Typeface.body).foregroundStyle(Palette.sandLight)
-                            Button(L("use_corrected_order")) { useSwap = true }.buttonStyle(BigButtonStyle(kind: .sand, height: 40))
+                            HStack(spacing: 10) {
+                                Button(L("use_corrected_order")) { useSwap = true }.buttonStyle(BigButtonStyle(kind: .sand, height: 40))
+                                Button(L("keep_as_typed")) { useSwap = false }.buttonStyle(BigButtonStyle(kind: .outline, height: 40))
+                            }
                         }.padding(14).background(RoundedRectangle(cornerRadius: 14).fill(Palette.sand.opacity(0.12)))
                     }
-                    let lat = p.hasSwap && useSwap ? p.swapLat : p.lat
-                    let lon = p.hasSwap && useSwap ? p.swapLon : p.lon
+                    let decided = !p.hasSwap || useSwap != nil
+                    let lat = p.hasSwap && useSwap == true ? p.swapLat : p.lat
+                    let lon = p.hasSwap && useSwap == true ? p.swapLon : p.lon
+                    if decided { CoordsResult(lat: lat, lon: lon) }
+                }
+            }.padding(16)
+        }
+        .background(Palette.night)
+        .navigationTitle(L("coordinates"))
+    }
+}
+
+struct CoordsResult: View {
+    @EnvironmentObject var model: AppModel
+    let lat: Double
+    let lon: Double
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
                     if let l = model.location {
                         Card {
                             VStack(alignment: .leading, spacing: 4) {
@@ -128,10 +148,6 @@ struct CoordsView: View {
                         NavigationLink(value: Route.newPlace(lat: lat, lon: lon)) { Text(L("save_it")) }
                             .buttonStyle(BigButtonStyle(kind: .outline, height: 56))
                     }
-                }
-            }.padding(16)
         }
-        .background(Palette.night)
-        .navigationTitle(L("coordinates"))
     }
 }

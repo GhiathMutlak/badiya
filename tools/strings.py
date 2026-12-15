@@ -140,6 +140,7 @@ S = {
     "swap_warning": ("يبدو أن خط العرض والطول مقلوبان، فالنقطة بهذا الترتيب تقع خارج المنطقة.",
                      "Latitude and longitude look swapped: in this order the point falls outside the region."),
     "use_corrected_order": ("اعتمد الترتيب المصحح", "Use the corrected order"),
+    "keep_as_typed": ("أبقِه كما كتبته", "Keep it as typed"),
     "understood_location": ("الموقع المفهوم", "Understood location"),
     "near_place": ("قرب %1$s", "Near %1$s"),
     "from_you": ("على بعد %1$s منك", "%1$s from you"),
@@ -183,9 +184,9 @@ S = {
     "alt_high": ("إلى منتصف السماء", "halfway up the sky"),
     "alt_low": ("قريباً من الأفق", "low near the horizon"),
     # Rain
-    "last_24h": ("آخر ٢٤ ساعة", "Last 24 hours"),
+    "last_24h": ("آخر 24 ساعة", "Last 24 hours"),
     "last_week": ("آخر أسبوع", "Last week"),
-    "last_84_days": ("آخر ٨٤ يوماً", "Last 84 days"),
+    "last_84_days": ("آخر 84 يوماً", "Last 84 days"),
     "rain_coming_title": ("خرائط المطر قادمة في التحديث القادم", "Rain maps arrive in the next update"),
     "rain_coming_body": ("سنعرض أين نزل المطر حولك من بيانات الأقمار الصناعية، لتعرف أي الروضات ستخضر. لا نعرض شيئاً قبل أن تكون البيانات حقيقية.",
                          "You'll see where rain fell around you from satellite data, so you know which rawdas will turn green. Nothing is shown until the data is real."),
@@ -235,7 +236,7 @@ S = {
     "follow_device": ("لغة الجهاز", "Device language"),
     "coordinate_format": ("صيغة الإحداثيات", "Coordinate format"),
     "off_track_alert": ("التنبيه عند الخروج عن المسار", "Off-track alert"),
-    "meters_n": ("%1$d م", "%1$d m"),
+    "meters_n": ("%1$s م", "%1$s m"),
     "keep_screen_on": ("أبقِ الشاشة مضاءة", "Keep the screen on"),
     "keep_screen_on_body": ("أثناء فتح التطبيق فقط", "Only while the app is open"),
     "safety": ("السلامة", "Safety"),
@@ -259,8 +260,8 @@ S = {
 }
 
 PLURALS = {
-    "stops": ({"zero": "لا وقفات", "one": "وقفة واحدة", "two": "وقفتان", "few": "%d وقفات", "many": "%d وقفة", "other": "%d وقفة"},
-              {"one": "%d stop", "other": "%d stops"}),
+    "stops": ({"zero": "لا وقفات", "one": "وقفة واحدة", "two": "وقفتان", "few": "%1$s وقفات", "many": "%1$s وقفة", "other": "%1$s وقفة"},
+              {"one": "%1$s stop", "other": "%1$s stops"}),
 }
 
 
@@ -288,7 +289,7 @@ def ios_strings(lang_index: int) -> str:
         t = t.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n")
         out.append(f'"{k}" = "{t}";')
     for k, v in PLURALS.items():
-        out.append(f'"{k}" = "{v[lang_index]["other"].replace("%d", "%lld")}";')
+        out.append(f'"{k}" = "{v[lang_index]["other"].replace("%1$s", "%lld")}";')
     return "\n".join(out) + "\n"
 
 

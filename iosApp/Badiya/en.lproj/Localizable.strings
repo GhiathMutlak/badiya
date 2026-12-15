@@ -122,6 +122,7 @@
 "paste_hint" = "Paste any text or link with a location";
 "swap_warning" = "Latitude and longitude look swapped: in this order the point falls outside the region.";
 "use_corrected_order" = "Use the corrected order";
+"keep_as_typed" = "Keep it as typed";
 "understood_location" = "Understood location";
 "near_place" = "Near %1$@";
 "from_you" = "%1$@ from you";
@@ -205,7 +206,7 @@
 "follow_device" = "Device language";
 "coordinate_format" = "Coordinate format";
 "off_track_alert" = "Off-track alert";
-"meters_n" = "%1$ld m";
+"meters_n" = "%1$@ m";
 "keep_screen_on" = "Keep the screen on";
 "keep_screen_on_body" = "Only while the app is open";
 "safety" = "Safety";

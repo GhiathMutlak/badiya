@@ -280,7 +280,7 @@ fun CompassDial(headingDeg: Double?, qiblaDeg: Double?, taliIndex: Int, modifier
             listOf(0 to n, 90 to e, 180 to s, 270 to w).forEach { (deg, letter) ->
                 val a = Math.toRadians(deg - 90.0); val r = 88 * unit
                 val style = androidx.compose.ui.text.TextStyle(fontFamily = ReemKufi, fontWeight = if (deg == 0) FontWeight.Bold else FontWeight.SemiBold,
-                    fontSize = ((if (deg == 0) 20 else 17) * unit / density).sp, color = if (deg == 0) Badiya.SaduLight else Badiya.AshLight)
+                    fontSize = ((if (deg == 0) 24 else 20) * unit / density).sp, color = if (deg == 0) Badiya.SaduLight else Badiya.AshLight)
                 val layout = measurer.measure(letter, style)
                 val p = Offset(c.x + r * cos(a).toFloat(), c.y + r * sin(a).toFloat())
                 rotate(deg.toFloat(), p) { drawText(layout, topLeft = p - Offset(layout.size.width / 2f, layout.size.height / 2f)) }

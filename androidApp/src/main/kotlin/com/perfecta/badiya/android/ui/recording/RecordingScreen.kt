@@ -115,7 +115,7 @@ fun RecordingScreen(nav: NavController, vm: RecordingViewModel = koinViewModel()
                 Stat(stringResource(R.string.altitude), fix?.altitudeM?.roundToInt()?.toString() ?: "—", stringResource(R.string.unit_m), Modifier.weight(1f))
             }
             Row {
-                Text(androidx.compose.ui.res.pluralStringResource(R.plurals.stops, state.stopCount, state.stopCount),
+                Text(androidx.compose.ui.res.pluralStringResource(R.plurals.stops, state.stopCount, "${state.stopCount}"),
                     style = Type.label.copy(color = Badiya.Sand), modifier = Modifier.weight(1f))
                 Text(stringResource(R.string.continues_screen_off), style = Type.label)
             }

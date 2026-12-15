@@ -106,7 +106,9 @@ fun SkyScreen(onBack: () -> Unit, vm: SkyViewModel = koinViewModel()) {
                     val pa = byName[a]; val pb = byName[b]
                     if (pa != null && pb != null) drawLine(Badiya.Outline, project(pa, rotation, c, r), project(pb, rotation, c, r), 1.2f)
                 }
-                stars.forEach { (s, pos) ->
+                val taken = mutableListOf<androidx.compose.ui.geometry.Rect>()
+                // Brightest first, so a crowded patch keeps its best-known names.
+                (stars.filter { it.first == picked?.first } + stars.filter { it.first != picked?.first }).forEach { (s, pos) ->
                     val p = project(pos, rotation, c, r)
                     val radius = (6.5 - s.magnitude * 1.6).coerceIn(1.5, 7.5).toFloat()
                     val isPicked = picked?.first == s
@@ -115,7 +117,9 @@ fun SkyScreen(onBack: () -> Unit, vm: SkyViewModel = koinViewModel()) {
                     if (s.magnitude < 1.0 || isPicked || s.nameEn == "Polaris" || s.nameEn == "Pleiades") {
                         val lay = measurer.measure(if (ar) s.nameAr else s.nameEn,
                             TextStyle(fontFamily = ReadexPro, fontSize = 11.sp, color = if (isPicked) Badiya.Sand else Badiya.AshLight))
-                        drawText(lay, topLeft = p + Offset(-lay.size.width / 2f, radius + 4))
+                        val at = p + Offset(-lay.size.width / 2f, radius + 4)
+                        val box = androidx.compose.ui.geometry.Rect(at, androidx.compose.ui.geometry.Size(lay.size.width.toFloat(), lay.size.height.toFloat()))
+                        if (isPicked || taken.none { it.overlaps(box) }) { drawText(lay, topLeft = at); taken += box }
                     }
                 }
             }

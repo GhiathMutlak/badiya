@@ -124,6 +124,7 @@
     <string name="paste_hint">الصق أي نص أو رابط فيه موقع</string>
     <string name="swap_warning">يبدو أن خط العرض والطول مقلوبان، فالنقطة بهذا الترتيب تقع خارج المنطقة.</string>
     <string name="use_corrected_order">اعتمد الترتيب المصحح</string>
+    <string name="keep_as_typed">أبقِه كما كتبته</string>
     <string name="understood_location">الموقع المفهوم</string>
     <string name="near_place">قرب %1$s</string>
     <string name="from_you">على بعد %1$s منك</string>
@@ -163,9 +164,9 @@
     <string name="alt_overhead">قريباً من سمت رأسك</string>
     <string name="alt_high">إلى منتصف السماء</string>
     <string name="alt_low">قريباً من الأفق</string>
-    <string name="last_24h">آخر ٢٤ ساعة</string>
+    <string name="last_24h">آخر 24 ساعة</string>
     <string name="last_week">آخر أسبوع</string>
-    <string name="last_84_days">آخر ٨٤ يوماً</string>
+    <string name="last_84_days">آخر 84 يوماً</string>
     <string name="rain_coming_title">خرائط المطر قادمة في التحديث القادم</string>
     <string name="rain_coming_body">سنعرض أين نزل المطر حولك من بيانات الأقمار الصناعية، لتعرف أي الروضات ستخضر. لا نعرض شيئاً قبل أن تكون البيانات حقيقية.</string>
     <string name="rain_disclaimer">تقدير من بيانات الأقمار الصناعية، وقد يختلف عن المطر الفعلي على الأرض.</string>
@@ -207,7 +208,7 @@
     <string name="follow_device">لغة الجهاز</string>
     <string name="coordinate_format">صيغة الإحداثيات</string>
     <string name="off_track_alert">التنبيه عند الخروج عن المسار</string>
-    <string name="meters_n">%1$d م</string>
+    <string name="meters_n">%1$s م</string>
     <string name="keep_screen_on">أبقِ الشاشة مضاءة</string>
     <string name="keep_screen_on_body">أثناء فتح التطبيق فقط</string>
     <string name="safety">السلامة</string>
@@ -226,8 +227,8 @@
         <item quantity="zero">لا وقفات</item>
         <item quantity="one">وقفة واحدة</item>
         <item quantity="two">وقفتان</item>
-        <item quantity="few">%d وقفات</item>
-        <item quantity="many">%d وقفة</item>
-        <item quantity="other">%d وقفة</item>
+        <item quantity="few">%1$s وقفات</item>
+        <item quantity="many">%1$s وقفة</item>
+        <item quantity="other">%1$s وقفة</item>
     </plurals>
 </resources>

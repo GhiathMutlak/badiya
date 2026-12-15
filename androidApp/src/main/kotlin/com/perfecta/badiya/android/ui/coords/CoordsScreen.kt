@@ -70,11 +70,19 @@ class CoordsViewModel(val hub: LocationHub, places: PlaceRepository) : ViewModel
 @Composable
 fun CoordsScreen(nav: NavController, initial: String, vm: CoordsViewModel = koinViewModel()) {
     var text by rememberSaveable { mutableStateOf(initial) }
-    var useSwap by rememberSaveable(text) { mutableStateOf(false) }
+    // null: the user has not chosen yet between the typed order and the corrected one.
+    var useSwap by rememberSaveable(text) { mutableStateOf<Boolean?>(null) }
     val places by vm.places.collectAsStateWithLifecycle()
     val fix by vm.hub.lastFix.collectAsStateWithLifecycle()
     val parsed = remember(text) { vm.parser.parse(text) }
-    val point: GeoPoint? = parsed?.let { if (useSwap && it.swapSuggestion != null) it.swapSuggestion else it.point }
+    val point: GeoPoint? = parsed?.let { p ->
+        when {
+            p.swapSuggestion == null -> p.point
+            useSwap == true -> p.swapSuggestion
+            useSwap == false -> p.point
+            else -> null
+        }
+    }
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
 
@@ -89,11 +97,14 @@ fun CoordsScreen(nav: NavController, initial: String, vm: CoordsViewModel = koin
 
             if (text.isNotBlank() && parsed == null) Text(stringResource(R.string.coordinates_not_understood), style = Type.body.copy(color = Badiya.SaduLight))
 
-            if (parsed?.swapSuggestion != null && !useSwap) {
+            if (parsed?.swapSuggestion != null && useSwap == null) {
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Badiya.Sand.copy(alpha = .12f)).padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(stringResource(R.string.swap_warning), style = Type.body.copy(color = Badiya.SandLight))
-                    BigButton(stringResource(R.string.use_corrected_order), { useSwap = true }, kind = ButtonKind.SAND, height = 40.dp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        BigButton(stringResource(R.string.use_corrected_order), { useSwap = true }, kind = ButtonKind.SAND, height = 40.dp)
+                        BigButton(stringResource(R.string.keep_as_typed), { useSwap = false }, kind = ButtonKind.OUTLINE, height = 40.dp)
+                    }
                 }
             }
 

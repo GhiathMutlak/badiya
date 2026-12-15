@@ -67,7 +67,7 @@ fun SettingsScreen(nav: NavController, vm: SettingsViewModel = koinViewModel()) 
                     s.coordinateFormat, { f -> vm.update { it.copy(coordinateFormat = f) } })
             }
             Group(stringResource(R.string.off_track_alert)) {
-                ChipRow(listOf(50, 100, 200, 500).map { it to stringResource(R.string.meters_n, it) }, s.offTrackAlertM,
+                ChipRow(listOf(50, 100, 200, 500).map { it to stringResource(R.string.meters_n, "$it") }, s.offTrackAlertM,
                     { m -> vm.update { it.copy(offTrackAlertM = m) } })
             }
             Toggle(stringResource(R.string.keep_screen_on), stringResource(R.string.keep_screen_on_body), s.keepScreenOn) { on -> vm.update { it.copy(keepScreenOn = on) } }

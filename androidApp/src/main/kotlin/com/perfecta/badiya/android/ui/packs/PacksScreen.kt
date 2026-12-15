@@ -110,7 +110,6 @@ fun PacksScreen(onBack: () -> Unit, vm: PacksViewModel = koinViewModel()) {
                         Text(stringResource(if (refreshing) R.string.loading_catalog else R.string.catalog_unavailable), style = Type.name)
                         if (!refreshing) {
                             Text(stringResource(R.string.catalog_unavailable_body), style = Type.body.copy(color = Badiya.AshLight))
-                            error?.let { Text(it, style = Type.caption) }
                             BigButton(stringResource(R.string.try_again), { vm.refresh() }, kind = ButtonKind.OUTLINE)
                         }
                     }
