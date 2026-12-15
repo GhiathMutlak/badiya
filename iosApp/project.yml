@@ -38,5 +38,7 @@ targets:
         OTHER_LDFLAGS: ["$(inherited)", "-lsqlite3"]
         SWIFT_VERSION: 5.9
         TARGETED_DEVICE_FAMILY: 1
+        # BadiyaKit is built for arm64 only (device and Apple-silicon simulators).
+        "EXCLUDED_ARCHS[sdk=iphonesimulator*]": x86_64
         ENABLE_USER_SCRIPT_SANDBOXING: NO
         CATALOG_URL: https://github.com/GhiathMutlak/badiya/releases/download/catalog/catalog.json
