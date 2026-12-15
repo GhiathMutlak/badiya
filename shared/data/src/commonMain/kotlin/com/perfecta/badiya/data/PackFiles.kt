@@ -17,6 +17,7 @@ import okio.HashingSink
 import okio.Path
 import okio.blackholeSink
 import okio.buffer
+import okio.use
 import kotlin.time.Instant
 
 /** Where packs live on disk, and checks on them (PCK-03, NFR-06). */
