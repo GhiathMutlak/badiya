@@ -11,6 +11,9 @@ import platform.Foundation.NSURL
 import platform.Foundation.NSURLSession
 import platform.Foundation.NSURLSessionDownloadTask
 import platform.Foundation.NSHTTPURLResponse
+import platform.Foundation.NSError
+import platform.Foundation.NSURLResponse
+import platform.Foundation.downloadTaskWithURL
 
 /**
  * Downloads packs with URLSession, then hands each file to the shared installer
@@ -30,7 +33,7 @@ class IosPackDownloader(
             val target = installer().targetPath(packId, version)
             val fm = NSFileManager.defaultManager
             fm.createDirectoryAtPath(target.substringBeforeLast('/'), withIntermediateDirectories = true, attributes = null, error = null)
-            val task = NSURLSession.sharedSession.downloadTaskWithURL(NSURL.URLWithString(url)!!) { location, response, error ->
+            val task = NSURLSession.sharedSession.downloadTaskWithURL(NSURL.URLWithString(url)!!) { location: NSURL?, response: NSURLResponse?, error: NSError? ->
                 val ok = error == null && location != null && ((response as? NSHTTPURLResponse)?.statusCode?.toInt() ?: 200) in 200..299
                 if (ok) {
                     fm.removeItemAtPath(target, null)

@@ -1,3 +1,5 @@
+@file:OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)
+
 package com.perfecta.badiya.sdk
 
 import com.perfecta.badiya.data.FoundationHijriCalendar
