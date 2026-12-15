@@ -70,7 +70,7 @@ struct NavigateView: View {
             if start == nil, let l = model.location { start = (l.lat, l.lon) }
             if let trackId {
                 points.start { sdk.watchTrackLine(trackId: trackId, onEach: $0) }
-                trackback = try? await sdk.trackback(trackId: trackId)
+                sdk.loadTrackback(trackId: trackId) { tb in trackback = tb }
             }
         }
         .onChange(of: model.location?.lat) { _ in if start == nil, let l = model.location { start = (l.lat, l.lon) } }

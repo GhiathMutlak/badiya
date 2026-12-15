@@ -66,8 +66,8 @@ struct TrackDetailView: View {
             Button(L("delete"), role: .destructive) { _ = sdk.deleteTrack(id: trackId); dismiss() }
         } message: { Text(L("delete_track_body")) }
         .onAppear { live.start { cb in sdk.watchTrackStats(trackId: trackId) { cb($0) } } }
-        .task {
-            if let xml = try? await sdk.exportGpx(trackId: trackId) {
+        .onAppear {
+            sdk.loadGpx(trackId: trackId) { xml in
                 let url = FileManager.default.temporaryDirectory.appendingPathComponent("badiya-\(trackId.prefix(8)).gpx")
                 try? xml.write(to: url, atomically: true, encoding: .utf8)
                 gpxURL = url

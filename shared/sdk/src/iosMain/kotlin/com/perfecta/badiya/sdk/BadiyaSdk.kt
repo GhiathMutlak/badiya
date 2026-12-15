@@ -259,6 +259,10 @@ object BadiyaSdk {
 
     // ---- Trackback --------------------------------------------------------
 
+    /** Callback forms of the suspend functions below, for Swift. */
+    fun loadTrackback(trackId: String, done: (Trackback?) -> Unit) { mainScope.launch { done(trackback(trackId)) } }
+    fun loadGpx(trackId: String, done: (String) -> Unit) { mainScope.launch { done(exportGpx(trackId)) } }
+
     suspend fun trackback(trackId: String): Trackback? {
         val pts = tracks.points(trackId).map { it.point }
         return if (pts.size >= 2) Trackback(pts, settings.settings.value.offTrackAlertM.toDouble()) else null
