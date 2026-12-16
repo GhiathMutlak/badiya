@@ -28,6 +28,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       regions: ${{ steps.list.outputs.regions }}
+      extracts: ${{ steps.list.outputs.extracts }}
     steps:
       - uses: actions/checkout@v4
       - id: list
@@ -41,11 +42,42 @@ jobs:
           bad = [r for r in asked if r not in known]
           if bad:
               raise SystemExit(f"unknown region(s): {bad}; known: {known}")
-          print("regions=" + json.dumps(asked or known))
+          chosen = asked or known
+          print("regions=" + json.dumps(chosen))
+          extracts = sorted({r["osm_extract"] for r in load_regions()["regions"] if r["id"] in chosen})
+          print("extracts=" + " ".join(extracts))
           EOF
 
-  build:
+  # Geofabrik refuses many parallel downloads from CI runners, so each OSM extract
+  # is fetched once here (and cached for the month) and handed to the country jobs.
+  osm:
     needs: plan
+    runs-on: ubuntu-latest
+    steps:
+      - id: month
+        run: echo "month=$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: osm
+          key: osm-${{ steps.month.outputs.month }}-${{ needs.plan.outputs.extracts }}
+      - name: Download extracts
+        run: |
+          mkdir -p osm
+          for e in ${{ needs.plan.outputs.extracts }}; do
+            f="osm/$(echo "$e" | tr / _).osm.pbf"
+            [ -s "$f" ] && { echo "cached: $f"; continue; }
+            curl -fL --retry 10 --retry-all-errors --retry-delay 60 --connect-timeout 30 \
+              -o "$f" "https://download.geofabrik.de/$e-latest.osm.pbf"
+          done
+          ls -la osm
+      - uses: actions/upload-artifact@v4
+        with:
+          name: osm-extracts
+          path: osm/*.osm.pbf
+          retention-days: 3
+
+  build:
+    needs: [plan, osm]
     runs-on: ubuntu-latest
     timeout-minutes: 330
     strategy:
@@ -97,6 +129,11 @@ jobs:
           path: data-pipeline/data
           key: data-${{ matrix.region }}-${{ github.run_id }}
           restore-keys: data-${{ matrix.region }}-
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: osm-extracts
+          path: data-pipeline/data/osm
 
       - name: Build ${{ matrix.region }}
         run: make build REGION="${{ matrix.region }}"
