@@ -82,10 +82,15 @@ jobs:
             fetch "$e" "$f"
           done
           # The overview map can be built from the extracts that arrived; a missing one is not fatal.
+          # If Geofabrik refuses one, it is down for us: skip the rest instead of waiting on each.
+          down=
           for e in ${{ needs.plan.outputs.overview_extracts }}; do
             f="osm/$(echo "$e" | tr / _).osm.pbf"
             [ -s "$f" ] && { echo "cached: $f"; continue; }
-            fetch "$e" "$f" || { rm -f "$f.part"; echo "::warning::overview extract $e not downloaded"; }
+            [ -n "$down" ] && { echo "::warning::overview extract $e skipped"; continue; }
+            curl -fL --retry 4 --retry-all-errors --retry-delay 60 --connect-timeout 30 -o "$f.part" \
+              "https://download.geofabrik.de/$e-latest.osm.pbf" && mv "$f.part" "$f" \
+              || { rm -f "$f.part"; down=1; echo "::warning::overview extract $e not downloaded"; }
           done
           ls -la osm
           # Two artifacts: the country jobs get only the extracts they need.
