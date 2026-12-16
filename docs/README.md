@@ -10,6 +10,7 @@
 | [status.md](status.md) | What is built, what was never tested, known gaps, next steps | Something lands, is field-tested or breaks |
 | [runbook.md](runbook.md) | Set-up, commands, adding strings, screens and regions, CI, release, troubleshooting | A procedure changes |
 | [market-research.md](market-research.md) | Plan review, competitors, place-name sources, monetization, Go/No-Go | New market facts arrive |
+| [competitor-notes-desert-maps.md](competitor-notes-desert-maps.md) | Frame-by-frame notes on the "خرائط الصحراء" app and the ideas taken from it (overview map, region split, Arabic names) | A new competitor recording or review |
 | [product-spec.md](product-spec.md) | The first product spec (2026-12-02); older than the SRS, kept for its rationale and differentiators | Rarely; prefer the SRS |
 
 The data pipeline has its own [README](../data-pipeline/README.md). Agent instructions are in [CLAUDE.md](../CLAUDE.md).
