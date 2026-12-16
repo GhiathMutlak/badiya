@@ -117,7 +117,13 @@ jobs:
           pip install -r requirements.txt
           go install github.com/protomaps/go-pmtiles@latest
           sudo ln -sf "$(go env GOPATH)/bin/go-pmtiles" /usr/local/bin/pmtiles
-          git clone --depth 1 https://github.com/felt/tippecanoe.git /tmp/tippecanoe
+          # Six jobs clone at once and GitHub sometimes answers 403; retry with a pause.
+          for n in 1 2 3 4 5 6; do
+            rm -rf /tmp/tippecanoe
+            git clone --depth 1 https://github.com/felt/tippecanoe.git /tmp/tippecanoe && break
+            [ "$n" = 6 ] && exit 1
+            sleep $((n * 20))
+          done
           make -C /tmp/tippecanoe -j"$(nproc)" && sudo make -C /tmp/tippecanoe install
 
       - name: Unit tests
