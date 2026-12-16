@@ -9,6 +9,10 @@ on:
         description: "Build only this region id (empty = all regions in config/regions.json)"
         required: false
         default: ""
+  # A change to the pipeline is proven by building and publishing real packs.
+  push:
+    branches: [main]
+    paths: ["data-pipeline/**", ".github/workflows/build-packs.yml"]
 
 permissions:
   contents: write   # publishes packs as GitHub release assets
@@ -36,7 +40,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "21"
+          java-version: "25"   # Planetiler 0.11 needs Java 25
 
       - uses: actions/setup-go@v5
         with:

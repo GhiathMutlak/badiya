@@ -15,7 +15,8 @@ FILTERS := $(shell $(PY) -m pipeline.osm_desert --filters)
 OSM_SRC  := data/osm/$(subst /,_,$(EXTRACT)).osm.pbf
 OSM_REG  := data/osm/$(REGION).osm.pbf
 RDIR     := out/$(REGION)
-PLANETILER := data/planetiler.jar
+PLANETILER_VERSION := 0.11.2
+PLANETILER := data/planetiler-$(PLANETILER_VERSION).jar
 
 .PHONY: build base desert places dem imagery coverage catalog upload release test clean
 
@@ -31,7 +32,7 @@ $(OSM_REG): $(OSM_SRC)
 
 $(PLANETILER):
 	mkdir -p data
-	curl -fL --retry 3 -o $@ https://github.com/onthegomap/planetiler/releases/latest/download/planetiler.jar
+	curl -fL --retry 3 -o $@ https://github.com/onthegomap/planetiler/releases/download/v$(PLANETILER_VERSION)/planetiler.jar
 
 base: $(OSM_REG) $(PLANETILER)
 	mkdir -p $(RDIR)
