@@ -11,7 +11,9 @@ PREVIOUS ?=
 # Retries cover dropped connections too, not only HTTP errors.
 CURL     := curl -fL --retry 6 --retry-all-errors --retry-delay 15 --connect-timeout 30
 
-BBOX    := $(shell $(PY) -c "from pipeline.common import get_region as g; print(','.join(map(str, g('$(REGION)')['bbox'])))")
+# The region's outline bounds once pipeline.areas has run (see `build`), else its configured box.
+BBOX    := $(shell $(PY) -c "from pipeline.common import region_bbox as b; print(','.join(map(str, b('$(REGION)'))))")
+AREA    := data/areas/$(REGION).geojson
 EXTRACT := $(shell $(PY) -c "from pipeline.common import get_region as g; print(g('$(REGION)')['osm_extract'])")
 IMAGERY := $(shell $(PY) -c "from pipeline.common import get_region as g; print(1 if g('$(REGION)').get('imagery') else '')")
 FILTERS := $(shell $(PY) -m pipeline.osm_desert --filters)
@@ -22,9 +24,16 @@ RDIR     := out/$(REGION)
 PLANETILER_VERSION := 0.11.2
 PLANETILER := data/planetiler-$(PLANETILER_VERSION).jar
 
-.PHONY: build base desert places dem imagery coverage catalog upload release test clean
+.PHONY: build _build area base desert places dem imagery coverage overview catalog upload release test clean
 
-build: base desert places dem $(if $(IMAGERY),imagery) coverage
+# The outline is written first, then a second make reads its bounds into BBOX.
+build: area
+	$(MAKE) _build REGION=$(REGION)
+
+_build: base desert places dem $(if $(IMAGERY),imagery) coverage
+
+area: $(OSM_SRC)
+	$(PY) -m pipeline.areas $(REGION) $(OSM_SRC)
 
 # --- OpenStreetMap -----------------------------------------------------------
 $(OSM_SRC):
@@ -32,7 +41,8 @@ $(OSM_SRC):
 	$(CURL) -o $@ https://download.geofabrik.de/$(EXTRACT)-latest.osm.pbf
 
 $(OSM_REG): $(OSM_SRC)
-	osmium extract -b $(BBOX) $< -o $@ --overwrite
+	if [ -f $(AREA) ]; then osmium extract -p $(AREA) $< -o $@ --overwrite; \
+	else osmium extract -b $(BBOX) $< -o $@ --overwrite; fi
 
 $(PLANETILER):
 	mkdir -p data
@@ -50,9 +60,10 @@ desert: $(OSM_REG)
 	$(PY) -m pipeline.osm_desert $(REGION) data/osm/$(REGION)-desert.geojsonseq
 	tippecanoe -o $(RDIR)/places_osm.pmtiles -l landmarks -Z 8 -z 14 -r1 --force $(RDIR)/places_osm.geojson
 
-# --- GeoNames gazetteer (separate layer, CC BY 4.0) -----------------------------
+# --- Gazetteer: GeoNames (CC BY 4.0) plus Arabic NGA GNS names; never OSM data ---
 places:
 	$(PY) -m pipeline.geonames_places $(REGION)
+	$(PY) -m pipeline.gns $(REGION)
 	tippecanoe -o $(RDIR)/places_geonames.pmtiles -l gazetteer -Z 8 -z 14 -r1 --force $(RDIR)/places_geonames.geojson
 
 # --- Terrain and imagery -------------------------------------------------------
@@ -61,6 +72,10 @@ dem:
 
 imagery:
 	$(PY) -m pipeline.imagery $(REGION) 12
+
+# --- Overview map bundled in the apps (zoom 0-8, whole area) -------------------
+overview: $(PLANETILER)
+	$(PY) -m pipeline.overview $(PLANETILER)
 
 # --- Reports, catalog, upload --------------------------------------------------
 coverage:
@@ -86,6 +101,8 @@ release: staging
 	  gh release create catalog -R $(REPO) --prerelease --title "Pack catalog" \
 	    --notes "catalog.json for the app. Updated by every pack build."
 	gh release upload catalog -R $(REPO) --clobber out/catalog.json
+	# A fixed URL for the overview map, which the app builds bundle.
+	if [ -f out/overview/overview.pmtiles ]; then gh release upload catalog -R $(REPO) --clobber out/overview/overview.pmtiles; fi
 
 # Alternative hosting. Needs S3_BUCKET and S3_ENDPOINT (e.g. Cloudflare R2) plus AWS keys,
 # and BASE_URL pointing at the bucket's packs/<version>/ folder.

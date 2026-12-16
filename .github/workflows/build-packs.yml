@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       region:
-        description: "Build only these region ids, space-separated (empty = all regions in config/regions.json)"
+        description: "Build only these region ids, space-separated; 'overview' builds the bundled overview map (empty = everything)"
         required: false
         default: ""
   # A change to the pipeline is proven by building and publishing real packs.
@@ -29,6 +29,8 @@ jobs:
     outputs:
       regions: ${{ steps.list.outputs.regions }}
       extracts: ${{ steps.list.outputs.extracts }}
+      overview: ${{ steps.list.outputs.overview }}
+      overview_extracts: ${{ steps.list.outputs.overview_extracts }}
     steps:
       - uses: actions/checkout@v4
       - id: list
@@ -37,15 +39,20 @@ jobs:
           python3 - "${{ inputs.region }}" >> "$GITHUB_OUTPUT" <<'EOF'
           import json, sys
           from pipeline.common import load_regions
-          known = [r["id"] for r in load_regions()["regions"]]
+          cfg = load_regions()
+          known = [r["id"] for r in cfg["regions"]]
           asked = sys.argv[1].split() if len(sys.argv) > 1 else []
-          bad = [r for r in asked if r not in known]
+          bad = [r for r in asked if r not in known + ["overview"]]
           if bad:
-              raise SystemExit(f"unknown region(s): {bad}; known: {known}")
-          chosen = asked or known
+              raise SystemExit(f"unknown region(s): {bad}; known: {known} and overview")
+          overview = not asked or "overview" in asked
+          chosen = [r for r in asked if r != "overview"] if asked else known
           print("regions=" + json.dumps(chosen))
-          extracts = sorted({r["osm_extract"] for r in load_regions()["regions"] if r["id"] in chosen})
+          extracts = sorted({r["osm_extract"] for r in cfg["regions"] if r["id"] in chosen})
           print("extracts=" + " ".join(extracts))
+          print("overview=" + ("true" if overview else "false"))
+          extra = sorted(set(cfg["overview"]["osm_extracts"]) - set(extracts)) if overview else []
+          print("overview_extracts=" + " ".join(extra))
           EOF
 
   # Geofabrik refuses many parallel downloads from CI runners, so each OSM extract
@@ -59,22 +66,88 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: osm
-          key: osm-${{ steps.month.outputs.month }}-${{ needs.plan.outputs.extracts }}
+          key: osm-${{ steps.month.outputs.month }}-${{ needs.plan.outputs.extracts }} ${{ needs.plan.outputs.overview_extracts }}
       - name: Download extracts
         run: |
           mkdir -p osm
-          for e in ${{ needs.plan.outputs.extracts }}; do
+          for e in ${{ needs.plan.outputs.extracts }} ${{ needs.plan.outputs.overview_extracts }}; do
             f="osm/$(echo "$e" | tr / _).osm.pbf"
             [ -s "$f" ] && { echo "cached: $f"; continue; }
             curl -fL --retry 10 --retry-all-errors --retry-delay 60 --connect-timeout 30 \
               -o "$f" "https://download.geofabrik.de/$e-latest.osm.pbf"
           done
           ls -la osm
+          # Two artifacts: the country jobs get only the extracts they need.
+          mkdir -p osm-regions osm-overview
+          for e in ${{ needs.plan.outputs.extracts }}; do f="$(echo "$e" | tr / _).osm.pbf"; ln "osm/$f" "osm-regions/$f"; done
+          for e in ${{ needs.plan.outputs.overview_extracts }}; do f="$(echo "$e" | tr / _).osm.pbf"; ln "osm/$f" "osm-overview/$f"; done
+          touch osm-regions/.keep osm-overview/.keep
       - uses: actions/upload-artifact@v4
         with:
           name: osm-extracts
-          path: osm/*.osm.pbf
+          path: osm-regions/
           retention-days: 3
+      - uses: actions/upload-artifact@v4
+        with:
+          name: osm-overview
+          path: osm-overview/
+          retention-days: 3
+
+  # The low-zoom map bundled in the apps. Runs beside the country jobs.
+  overview:
+    needs: [plan, osm]
+    if: ${{ needs.plan.outputs.overview == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    defaults:
+      run:
+        working-directory: data-pipeline
+    steps:
+      - uses: actions/checkout@v4
+      - name: Free disk space
+        working-directory: /
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          df -h /
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+      - name: Install tools
+        run: |
+          sudo apt-get update && sudo apt-get install -y osmium-tool
+          pip install -r requirements.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: osm-extracts
+          path: data-pipeline/data/osm
+      - uses: actions/download-artifact@v4
+        with:
+          name: osm-overview
+          path: data-pipeline/data/osm
+      - name: Restore Planetiler sources
+        uses: actions/cache@v4
+        with:
+          path: data-pipeline/data/sources
+          key: planetiler-sources-${{ github.run_id }}
+          restore-keys: planetiler-sources-
+      - name: Build the overview map
+        run: make overview
+      - name: Size
+        run: |
+          echo "### overview" >> "$GITHUB_STEP_SUMMARY"
+          ls -la out/overview | awk 'NR>1 {printf "- %s: %.1f MB\n", $9, $5/1048576}' >> "$GITHUB_STEP_SUMMARY"
+          touch out/.keep
+      - uses: actions/upload-artifact@v4
+        with:
+          name: region-overview
+          path: |
+            data-pipeline/out/.keep
+            data-pipeline/out/overview/overview.pmtiles
+          retention-days: 14
 
   build:
     needs: [plan, osm]
@@ -169,10 +242,11 @@ jobs:
             data-pipeline/out/${{ matrix.region }}/*.pmtiles
             data-pipeline/out/${{ matrix.region }}/places_*.geojson
             data-pipeline/out/${{ matrix.region }}/coverage.md
+            data-pipeline/out/${{ matrix.region }}/area.geojson
           retention-days: 14
 
   publish:
-    needs: [plan, build]
+    needs: [plan, build, overview]
     # Publish whatever built, even if some countries failed.
     if: ${{ !cancelled() && needs.plan.result == 'success' }}
     runs-on: ubuntu-latest

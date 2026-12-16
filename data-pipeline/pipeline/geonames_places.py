@@ -14,7 +14,7 @@ import json
 import sys
 import zipfile
 
-from pipeline.common import DATA, OUT, download, get_region, has_arabic, in_bbox
+from pipeline.common import DATA, OUT, download, get_region, has_arabic, in_bbox, point_filter
 
 GEONAMES_URL = "https://download.geonames.org/export/dump/{cc}.zip"
 
@@ -29,6 +29,12 @@ KINDS = {
     "ESCP": "escarpment", "CLF": "cliff", "DPR": "depression",
     "SBKH": "sabkha", "PAN": "pan", "PLN": "plain", "DSRT": "desert",
     "CMP": "camp", "RSTN": "station", "LCTY": "locality",
+    # Seasonal streams are how many wadis are filed.
+    "STM": "wadi", "STMI": "wadi", "STMS": "wadi", "STMIX": "wadi",
+    # Villages, hijras and old settlements: many desert names are these.
+    "PPL": "village", "PPLL": "village", "PPLF": "village",
+    "PPLQ": "historic", "PPLW": "historic", "ANS": "historic", "RUIN": "historic",
+    "MDW": "meadow", "MDWS": "meadow",
 }
 
 # Column order of the GeoNames per-country dump (readme.txt)
@@ -46,14 +52,18 @@ def arabic_name(row: dict) -> str | None:
     return None
 
 
-def rows_to_features(rows, bbox: list[float]) -> list[dict]:
+def rows_to_features(rows, inside) -> list[dict]:
+    """inside is a (lon, lat) -> bool test, or a bbox list."""
+    if not callable(inside):
+        bbox = inside
+        inside = lambda lon, lat: in_bbox(lon, lat, bbox)  # noqa: E731
     feats = []
     for row in rows:
         kind = KINDS.get(row["feature_code"])
         if not kind:
             continue
         lon, lat = float(row["longitude"]), float(row["latitude"])
-        if not in_bbox(lon, lat, bbox):
+        if not inside(lon, lat):
             continue
         props = {
             "kind": kind,
@@ -84,9 +94,10 @@ def read_dump(zip_path, cc: str):
 def main(region_id: str) -> None:
     region = get_region(region_id)
     feats = []
+    inside = point_filter(region_id)
     for cc in region["geonames_countries"]:
         z = download(GEONAMES_URL.format(cc=cc), DATA / "geonames" / f"{cc}.zip")
-        feats += rows_to_features(read_dump(z, cc), region["bbox"])
+        feats += rows_to_features(read_dump(z, cc), inside)
     out = OUT / region_id / "places_geonames.geojson"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps({"type": "FeatureCollection", "features": feats},

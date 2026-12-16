@@ -16,7 +16,7 @@ from __future__ import annotations
 import subprocess
 import sys
 
-from pipeline.common import DATA, OUT, degree_tiles, download, get_region
+from pipeline.common import DATA, OUT, area_path, degree_tiles, download, get_region, region_bbox
 
 SOURCES = {
     # bucket, resolution code in the file names
@@ -54,9 +54,10 @@ def main(region_id: str, interval: int | None = None) -> None:
     cfg = settings(region)
     src = cfg["source"]
     interval = interval or cfg["interval"]
-    w, s, e, n = region["bbox"]
+    bbox = region_bbox(region_id)
+    w, s, e, n = bbox
     tiles = []
-    for lat, lon in degree_tiles(region["bbox"]):
+    for lat, lon in degree_tiles(bbox):
         # Sea tiles do not exist (HTTP 404) and are skipped.
         p = download(tile_url(lat, lon, src), DATA / "dem" / src / f"{tile_name(lat, lon, src)}.tif")
         if p:
@@ -69,6 +70,14 @@ def main(region_id: str, interval: int | None = None) -> None:
     out.mkdir(parents=True, exist_ok=True)
     vrt = str(work / "dem.vrt")
     run("gdalbuildvrt", "-te", str(w), str(s), str(e), str(n), vrt, *tiles)
+    area = area_path(region_id)
+    if area.exists():
+        # Regions made of provinces: keep only the terrain inside the outline, so
+        # neighbouring regions' terrain does not overlap (or double in size).
+        cut = str(work / "dem-cut.vrt")
+        run("gdalwarp", "-q", "-of", "VRT", "-overwrite", "-cutline", str(area), "-crop_to_cutline",
+            "-dstnodata", "-32768", vrt, cut)
+        vrt = cut
 
     # Contours -> vector tiles
     contours = str(work / "contours.geojsonseq")
@@ -80,7 +89,13 @@ def main(region_id: str, interval: int | None = None) -> None:
     hs = str(work / "hillshade.tif")
     run("gdaldem", "hillshade", "-multidirectional", "-compute_edges", vrt, hs)
     mb = str(work / "hillshade.mbtiles")
-    run("gdal_translate", "-of", "MBTILES", "-co", "TILE_FORMAT=PNG8", hs, mb)
+    (work / "hillshade.mbtiles").unlink(missing_ok=True)
+    if area.exists():
+        # Transparent outside the outline (band 2 = alpha from the nodata mask).
+        run("gdal_translate", "-of", "MBTILES", "-co", "TILE_FORMAT=PNG8", "-b", "1", "-b", "mask",
+            "-colorinterp_2", "alpha", hs, mb)
+    else:
+        run("gdal_translate", "-of", "MBTILES", "-co", "TILE_FORMAT=PNG8", hs, mb)
     run("gdaladdo", "-r", "average", mb, "2", "4", "8", "16", "32", "64")
     run("pmtiles", "convert", mb, str(out / "hillshade.pmtiles"))
 

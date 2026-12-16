@@ -20,10 +20,13 @@ def load_regions(path: Path | None = None) -> dict:
     path = path or ROOT / "config" / "regions.json"
     with open(path, encoding="utf-8") as f:
         cfg = json.load(f)
+    countries = cfg.get("countries")
     for r in cfg["regions"]:
         w, s, e, n = r["bbox"]
         if not (-180 <= w < e <= 180 and -90 <= s < n <= 90):
             raise ValueError(f"bad bbox for region {r['id']}: {r['bbox']}")
+        if countries is not None and r.get("country") not in countries:
+            raise ValueError(f"region {r['id']} has unknown country {r.get('country')!r}")
     return cfg
 
 
@@ -32,6 +35,39 @@ def get_region(region_id: str) -> dict:
         if r["id"] == region_id:
             return r
     raise KeyError(f"unknown region: {region_id}")
+
+
+def area_path(region_id: str) -> Path:
+    """Outline of a region made of whole provinces (written by pipeline.areas)."""
+    return DATA / "areas" / f"{region_id}.geojson"
+
+
+def region_area(region_id: str):
+    """The region's outline as a shapely geometry, or None when it is just its bounding box."""
+    p = area_path(region_id)
+    if not p.exists():
+        return None
+    from shapely.geometry import shape
+    return shape(json.loads(p.read_text(encoding="utf-8"))["features"][0]["geometry"])
+
+
+def region_bbox(region_id: str) -> list[float]:
+    """The outline's bounds when the region has one, else the configured bbox."""
+    area = region_area(region_id)
+    if area is None:
+        return get_region(region_id)["bbox"]
+    return [round(v, 4) for v in area.bounds]
+
+
+def point_filter(region_id: str):
+    """A (lon, lat) -> bool test for 'inside this region', using the outline when there is one."""
+    area = region_area(region_id)
+    if area is None:
+        bbox = get_region(region_id)["bbox"]
+        return lambda lon, lat: in_bbox(lon, lat, bbox)
+    from shapely import contains_xy, prepare
+    prepare(area)
+    return lambda lon, lat: bool(contains_xy(area, lon, lat))
 
 
 def has_arabic(text: str) -> bool:
