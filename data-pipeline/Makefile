@@ -6,6 +6,8 @@ VERSION  ?= $(shell date -u +%Y.%m)
 REPO     ?= GhiathMutlak/badiya
 BASE_URL ?= https://github.com/$(REPO)/releases/download/packs-$(VERSION)
 PY       ?= python3
+# Retries cover dropped connections too, not only HTTP errors.
+CURL     := curl -fL --retry 6 --retry-all-errors --retry-delay 15 --connect-timeout 30
 
 BBOX    := $(shell $(PY) -c "from pipeline.common import get_region as g; print(','.join(map(str, g('$(REGION)')['bbox'])))")
 EXTRACT := $(shell $(PY) -c "from pipeline.common import get_region as g; print(g('$(REGION)')['osm_extract'])")
@@ -25,14 +27,14 @@ build: base desert places dem $(if $(IMAGERY),imagery) coverage
 # --- OpenStreetMap -----------------------------------------------------------
 $(OSM_SRC):
 	mkdir -p data/osm
-	curl -fL --retry 3 -o $@ https://download.geofabrik.de/$(EXTRACT)-latest.osm.pbf
+	$(CURL) -o $@ https://download.geofabrik.de/$(EXTRACT)-latest.osm.pbf
 
 $(OSM_REG): $(OSM_SRC)
 	osmium extract -b $(BBOX) $< -o $@ --overwrite
 
 $(PLANETILER):
 	mkdir -p data
-	curl -fL --retry 3 -o $@ https://github.com/onthegomap/planetiler/releases/download/v$(PLANETILER_VERSION)/planetiler.jar
+	$(CURL) -o $@ https://github.com/onthegomap/planetiler/releases/download/v$(PLANETILER_VERSION)/planetiler.jar
 
 base: $(OSM_REG) $(PLANETILER)
 	mkdir -p $(RDIR)

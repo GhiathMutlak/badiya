@@ -5,6 +5,7 @@ import hashlib
 import json
 import math
 import re
+import time
 import urllib.request
 from pathlib import Path
 
@@ -56,15 +57,22 @@ def download(url: str, dest: Path, overwrite: bool = False) -> Path | None:
     if dest.exists() and not overwrite:
         return dest
     tmp = dest.with_suffix(dest.suffix + ".part")
-    req = urllib.request.Request(url, headers={"User-Agent": "desert-data-pipeline/1.0"})
-    try:
-        with urllib.request.urlopen(req, timeout=120) as r, open(tmp, "wb") as f:
-            while chunk := r.read(1 << 20):
-                f.write(chunk)
-    except urllib.error.HTTPError as e:
-        if e.code == 404:
-            return None
-        raise
+    req = urllib.request.Request(url, headers={"User-Agent": "badiya-data-pipeline/1.0"})
+    for attempt in range(6):
+        try:
+            with urllib.request.urlopen(req, timeout=120) as r, open(tmp, "wb") as f:
+                while chunk := r.read(1 << 20):
+                    f.write(chunk)
+            break
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                return None
+            if e.code < 500 and e.code != 429 or attempt == 5:
+                raise
+        except (urllib.error.URLError, TimeoutError, ConnectionError):
+            if attempt == 5:
+                raise
+        time.sleep(15 * (attempt + 1))
     tmp.rename(dest)
     return dest
 

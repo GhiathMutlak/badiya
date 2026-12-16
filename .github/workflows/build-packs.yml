@@ -59,8 +59,8 @@ jobs:
       - name: Unit tests
         run: make test
 
-      - name: Cache downloads
-        uses: actions/cache@v4
+      - name: Restore downloads
+        uses: actions/cache/restore@v4
         with:
           path: data-pipeline/data
           key: data-${{ github.run_id }}
@@ -78,6 +78,14 @@ jobs:
             make build REGION="$r"
             echo "::endgroup::"
           done
+
+      # Saved even when a later step fails, so a retry does not download everything again.
+      - name: Save downloads
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: data-pipeline/data
+          key: data-${{ github.run_id }}
 
       - name: Write catalog
         env:
