@@ -41,7 +41,7 @@ struct PacksView: View {
                             Text(r.name).font(Typeface.name)
                             if !r.areas.isEmpty { Text(r.areas).font(Typeface.label).foregroundStyle(Palette.ash) }
                             if r.here { Text(L("you_are_here")).font(Typeface.label).foregroundStyle(Palette.sand) }
-                            Text(ByteCountFormatter.string(fromByteCount: r.totalBytes, countStyle: .file)).font(Typeface.label).foregroundStyle(Palette.ash)
+                            Text(sdk.sizeText(bytes: r.totalBytes)).font(Typeface.label).foregroundStyle(Palette.ash)
                         }
                         Spacer()
                         if r.ready { Label(L("ready_offline"), systemImage: "checkmark").font(Typeface.label).foregroundStyle(Palette.turquoise) }

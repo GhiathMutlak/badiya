@@ -43,6 +43,7 @@ import com.perfecta.badiya.android.ui.components.ProgressLine
 import com.perfecta.badiya.android.ui.components.ScreenHeader
 import com.perfecta.badiya.android.ui.components.SectionLabel
 import com.perfecta.badiya.android.ui.lang
+import com.perfecta.badiya.android.ui.sizeText
 import com.perfecta.badiya.android.ui.theme.Badiya
 import com.perfecta.badiya.android.ui.theme.Type
 import com.perfecta.badiya.data.PackInstaller
@@ -204,7 +205,7 @@ private fun RegionCard(
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(if (lang() == Language.AR) r.nameAr else r.nameEn, style = Type.name)
                     (if (lang() == Language.AR) r.areasAr else r.areasEn)?.let { Text(it, style = Type.label) }
-                    Text(Formatter.formatShortFileSize(context, st.totalBytes), style = Type.label)
+                    Text(sizeText(st.totalBytes), style = Type.label)
                     if (isNearest) Text(stringResource(R.string.you_are_here), style = Type.label.copy(color = Badiya.Sand))
                 }
                 if (st.complete) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -214,8 +215,8 @@ private fun RegionCard(
             }
             if (st.downloading) {
                 ProgressLine((st.doneBytes.toDouble() / st.totalBytes.coerceAtLeast(1)).toFloat(), color = Badiya.Turquoise)
-                Text(stringResource(R.string.downloading_progress, Formatter.formatShortFileSize(context, st.doneBytes),
-                    Formatter.formatShortFileSize(context, st.totalBytes)), style = Type.caption)
+                Text(stringResource(R.string.downloading_progress, sizeText(st.doneBytes),
+                    sizeText(st.totalBytes)), style = Type.caption)
             }
             if (st.failed && !st.downloading) Text(stringResource(R.string.download_failed), style = Type.caption.copy(color = Badiya.SaduLight))
             Hairline()

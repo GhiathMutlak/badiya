@@ -144,6 +144,8 @@ object BadiyaSdk {
     fun kindLabel(kind: PlaceKind): String = if (isArabic) kind.arabic else kind.english
     fun cardinalOf(bearing: Double): String = ui.cardinal(bearing)
     fun distanceText(meters: Double): String = ui.distance(meters).text
+    /** Sizes with Western digits (ByteCountFormatter writes Arabic-Indic digits in Arabic). */
+    fun sizeText(bytes: Long): String = com.perfecta.badiya.domain.navigation.Format.size(bytes, language).toString()
     fun distanceBetween(aLat: Double, aLon: Double, bLat: Double, bLon: Double): Double =
         com.perfecta.badiya.domain.geo.Geo.distanceMeters(GeoPoint(aLat, aLon), GeoPoint(bLat, bLon))
     fun bearingBetween(aLat: Double, aLon: Double, bLat: Double, bLon: Double): Double =

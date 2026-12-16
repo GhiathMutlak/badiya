@@ -33,6 +33,8 @@ fun lang(): Language = appLanguage(LocalConfiguration.current.locales[0])
 
 @Composable @ReadOnlyComposable fun distance(m: Double): Quantity = Format.distance(m, lang())
 @Composable @ReadOnlyComposable fun speed(mps: Double): Quantity = Format.speed(mps, lang())
+/** Download sizes with Western digits; Android's own formatter writes Arabic-Indic digits in Arabic. */
+@Composable @ReadOnlyComposable fun sizeText(bytes: Long): String = Format.size(bytes, lang()).let { "⁦${it.value}⁩ ${it.unit}" }
 
 private val AR_MONTHS = listOf("يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر")
 private val EN_MONTHS = listOf("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")

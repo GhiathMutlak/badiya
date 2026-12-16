@@ -28,6 +28,17 @@ object Format {
         if (units == Units.IMPERIAL) Quantity((metersPerSecond * 2.23694).roundToInt().toString(), if (lang == Language.AR) "ميل/س" else "mph")
         else Quantity((metersPerSecond * 3.6).roundToInt().toString(), if (lang == Language.AR) "كم/س" else "km/h")
 
+    /** Download and storage sizes with Western digits (the platforms' formatters use Arabic-Indic digits in Arabic). */
+    fun size(bytes: Long, lang: Language = Language.AR): Quantity {
+        val ar = lang == Language.AR
+        val b = bytes.coerceAtLeast(0)
+        return when {
+            b < 1_000_000 -> Quantity(((b + 999) / 1000).coerceAtLeast(if (b > 0) 1 else 0).toString(), if (ar) "كيلوبايت" else "KB")
+            b < 1_000_000_000 -> Quantity(((b + 500_000) / 1_000_000).toString(), if (ar) "ميغابايت" else "MB")
+            else -> Quantity(oneDecimalOrInt(b / 1e9).removeSuffix(".0"), if (ar) "غيغابايت" else "GB")
+        }
+    }
+
     /** h:mm:ss for elapsed time. */
     fun clock(totalSeconds: Long): String {
         val s = abs(totalSeconds)

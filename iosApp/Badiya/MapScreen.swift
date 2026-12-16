@@ -177,7 +177,7 @@ struct OfferCard: View {
         .background(UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28).fill(Palette.night).ignoresSafeArea(edges: .bottom))
     }
 
-    private func size(_ bytes: Int64) -> String { ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file) }
+    private func size(_ bytes: Int64) -> String { sdk.sizeText(bytes: bytes) }
 }
 
 func freeBytes() -> Int64 {

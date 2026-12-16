@@ -333,16 +333,15 @@ internal fun OfferCard(o: MapOffer, notice: Int?, onDownload: () -> Unit, onPaus
         Text(stringResource(if (o.previewOnline) R.string.map_offer_preview else R.string.map_offer_offline),
             style = Type.body.copy(color = Badiya.AshLight), modifier = Modifier.padding(end = 8.dp))
         notice?.let { Text(stringResource(it), style = Type.body.copy(color = Badiya.SaduLight)) }
-        val size = { b: Long -> android.text.format.Formatter.formatShortFileSize(context, b) }
         if (o.progress.downloading) {
             com.perfecta.badiya.android.ui.components.ProgressLine(o.progress.fraction.toFloat(), color = Badiya.Turquoise)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.downloading_progress, size(o.progress.doneBytes), size(o.progress.totalBytes)),
+                Text(stringResource(R.string.downloading_progress, com.perfecta.badiya.android.ui.sizeText(o.progress.doneBytes), com.perfecta.badiya.android.ui.sizeText(o.progress.totalBytes)),
                     style = Type.caption, modifier = Modifier.weight(1f))
                 BigButton(stringResource(R.string.pause), onPause, kind = ButtonKind.OUTLINE, height = 44.dp)
             }
         } else {
-            BigButton(stringResource(R.string.download_size, size(o.progress.remainingBytes)), onDownload,
+            BigButton(stringResource(R.string.download_size, com.perfecta.badiya.android.ui.sizeText(o.progress.remainingBytes)), onDownload,
                 Modifier.fillMaxWidth().padding(end = 8.dp), icon = Icon24.Download)
         }
     }

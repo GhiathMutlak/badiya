@@ -89,4 +89,13 @@ class MapRegionsTest {
         assertTrue(p.complete && p.hasMap && p.updateAvailable)
         assertEquals(1.0, p.fraction)
     }
+
+    @Test fun sizesUseWesternDigits() {
+        val f = com.perfecta.badiya.domain.navigation.Format
+        assertEquals("245 ميغابايت", f.size(245_000_000).toString())
+        assertEquals("1.2 GB", f.size(1_174_900_000, com.perfecta.badiya.domain.navigation.Language.EN).toString())
+        assertEquals("2 غيغابايت", f.size(2_000_000_000).toString())
+        assertEquals("9 كيلوبايت", f.size(8_200).toString())
+        assertEquals("0 KB", f.size(0, com.perfecta.badiya.domain.navigation.Language.EN).toString())
+    }
 }
