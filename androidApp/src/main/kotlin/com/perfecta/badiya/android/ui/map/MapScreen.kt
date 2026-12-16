@@ -309,7 +309,7 @@ fun MapScreen(nav: NavController, focus: GeoPoint?, vm: MapViewModel = koinViewM
 
 /** The region under the map centre is not on the device: offer it, or show its download (MAP-01, PCK-05). */
 @Composable
-private fun OfferCard(o: MapOffer, notice: Int?, onDownload: () -> Unit, onPause: () -> Unit, onClose: () -> Unit) {
+internal fun OfferCard(o: MapOffer, notice: Int?, onDownload: () -> Unit, onPause: () -> Unit, onClose: () -> Unit) {
     val context = LocalContext.current
     val ar = appLanguage() == com.perfecta.badiya.domain.navigation.Language.AR
     val r = o.region

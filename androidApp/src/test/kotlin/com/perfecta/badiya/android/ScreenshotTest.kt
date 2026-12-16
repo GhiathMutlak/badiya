@@ -165,5 +165,32 @@ class ScreenshotTest {
     @Test fun onboarding() = shot("12-onboarding") { OnboardingScreen(onDone = {}, onPacks = {}) }
     @Test fun placeEditor() = shot("13-place-editor") { PlaceEditorScreen(onBack = {}, placeId = null, at = HERE) }
 
+    private val central = com.perfecta.badiya.domain.packs.RegionInfo("sa-c", "وسط السعودية", "Central Saudi Arabia",
+        listOf(41.0, 18.0, 51.0, 29.0), listOf(com.perfecta.badiya.domain.packs.PackInfo("sa-c/base", "sa-c",
+            com.perfecta.badiya.domain.packs.PackKind.BASE, false, "ODbL-1.0", "OSM", "https://x", 245_000_000, "a".repeat(64))),
+        country = "sa", countryNameAr = "السعودية", countryNameEn = "Saudi Arabia", areasAr = "الرياض، القصيم", areasEn = "Riyadh, Al Qassim")
+
+    private fun offer(downloaded: Long) = com.perfecta.badiya.domain.packs.MapOffer(central,
+        com.perfecta.badiya.domain.packs.MapRegions.progress(central,
+            if (downloaded == 0L) emptyMap() else mapOf("sa-c/base" to com.perfecta.badiya.domain.packs.InstalledPack(central.packs[0],
+                com.perfecta.badiya.domain.packs.PackStatus.DOWNLOADING, downloaded, null, "2026.12")), false),
+        previewOnline = downloaded == 0L)
+
+    @Test fun mapOffer() = shot("14-map-offer") {
+        Box(Modifier.fillMaxSize().background(Badiya.Land)) {
+            Box(Modifier.align(androidx.compose.ui.Alignment.BottomCenter)) {
+                com.perfecta.badiya.android.ui.map.OfferCard(offer(0), null, {}, {}, {})
+            }
+        }
+    }
+
+    @Test fun mapOfferDownloading() = shot("15-map-offer-downloading") {
+        Box(Modifier.fillMaxSize().background(Badiya.Land)) {
+            Box(Modifier.align(androidx.compose.ui.Alignment.BottomCenter)) {
+                com.perfecta.badiya.android.ui.map.OfferCard(offer(118_000_000), null, {}, {}, {})
+            }
+        }
+    }
+
     @Suppress("unused") private val keep = 0.seconds
 }

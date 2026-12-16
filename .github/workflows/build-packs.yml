@@ -14,7 +14,7 @@ on:
   # A change to the pipeline is proven by building and publishing real packs.
   push:
     branches: [main]
-    paths: ["data-pipeline/**", ".github/workflows/build-packs.yml"]
+    paths: ["data-pipeline/**", "!data-pipeline/**/*.md", ".github/workflows/build-packs.yml"]
 
 permissions:
   contents: write   # publishes packs as GitHub release assets
