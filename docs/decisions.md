@@ -38,18 +38,24 @@ A log of decisions taken, newest first within each area. Add a row whenever a ch
 | A10 | Strings for both apps are generated from `tools/strings.py`; English is the Android fallback (`values/`), Arabic is `values-ar/` | One source for both languages and both platforms | 2026-12-16 |
 | A11 | Western digits everywhere in the UI, including Arabic text | Consistency with coordinates and the design | 2026-12-16 |
 | A12 | Minimum Android 8.0 (API 26), target 36, compile 37.2; iOS 17 | API 26 for variable fonts and modern location; iOS 17 for current SwiftUI APIs | 2026-12-16 |
+| A13 | `MapRegions` (shared domain) decides the region under a point (outline, smallest wins), the map's download offer, preview packs, tinted regions and country grouping; both apps only display | Rule 1: one implementation, tested on the JVM | 2026-12-17 |
+| A14 | The overview map is fetched at build time (Gradle task `fetchOverviewMap`; Xcode pre-build script) from the `catalog` release; a build without network simply has no overview | Keeps a 10+ MB binary out of git | 2026-12-17 |
 
 ## Data
 
 | # | Decision | Why | Date |
 |---|---|---|---|
-| D1 | Sources: OpenStreetMap (ODbL), GeoNames (CC BY 4.0), Copernicus DEM GLO-30, Sentinel-2 L2A. NGA GNS and GEOSA are candidates | Free, and commercial use is allowed | 2026-12-02 |
+| D1 | Sources: OpenStreetMap (ODbL), GeoNames (CC BY 4.0), NGA GNS (no restrictions, see D11), Copernicus DEM GLO-30/90, Sentinel-2 L2A. GEOSA is a candidate | Free, and commercial use is allowed | 2026-12-02 |
 | D2 | OSM and GeoNames data stay in **separate packs**, never merged | Merging would put the whole database under ODbL share-alike | 2026-12-02 |
 | D3 | Never use public OSM tile servers, Google Maps or Places data, or competitors' place databases | Terms of use and licences | 2026-12-02 |
 | D4 | Pipeline: Planetiler 0.11.2 (Java 25), osmium, GDAL, tippecanoe; runs monthly on GitHub Actions and on every pipeline change | Free tools, no manual steps | 2026-12-16 |
 | D6 | **Regions are countries:** Saudi Arabia (`sa`), UAE (`ae`), Bahrain (`bh`), Qatar (`qa`), Oman (`om`), Jordan (`jo`). Terrain uses Copernicus GLO-90 for the big countries and GLO-30 for Bahrain and Qatar; contour interval and max zoom are set per country | Ghiath's request; country packs match how users think about downloads, and 90 m terrain keeps Saudi Arabia's packs a practical size | 2026-12-16 |
 | D7 | Packs build as one parallel job per country; the publish job merges with the published catalog, so a failed country keeps its last packs | Saudi Arabia alone is a long build; one failure must not remove the others | 2026-12-16 |
 | D5 | ~~First region `riyadh-east`~~ — superseded by D6 | Placeholder | 2026-12-09 |
+| D8 | **Saudi Arabia is five regions** made of whole provinces: north (Tabuk, Al Jawf, Northern Borders, Hail), centre (Riyadh, Qassim), east (Eastern Province), west (Makkah, Madinah), south (Asir, Al Bahah, Jazan, Najran). Outlines are cut from OSM boundaries (`admin_areas` in `regions.json`); terrain is cut to the outline. The catalog groups regions by `country` | 1.17 GB as one download was too much for mobile data; idea from the competitor recording, approved by Ghiath 2026-12-17 | 2026-12-17 |
+| D9 | **Overview map** (zoom 0–8, Gulf and Levant, OSM only) is built by the pipeline and **bundled in both apps**; region packs draw from zoom 9 | The map is never empty before a download, as in the competitor; approved 2026-12-17 | 2026-12-17 |
+| D10 | **Online preview** streams uninstalled regions' base, landmark and gazetteer packs with `pmtiles://https` from the catalog URLs; labelled on the map, can be turned off, never cached | Shows names and detail before download without a tile server; safety rule: nothing streamed looks offline-ready | 2026-12-17 |
+| D11 | **NGA GNS Arabic names** join the gazetteer pack (with GeoNames, never with OSM): they fill missing Arabic names and add new ones; Latin-only names are not used. GNS has no licence restrictions; the catalog carries NGA's citation | The richest free source of Arabic desert names; we do not copy the competitor's database (D3) | 2026-12-17 |
 
 ## Design
 
@@ -58,11 +64,13 @@ A log of decisions taken, newest first within each area. Add a row whenever a ch
 | G1 | Design v2 **"ليل البادية"** approved; v1 rejected for looking generic and AI-made | Studied Al-Khalawi's structure without copying its visuals | 2026-12-16 |
 | G2 | Five tabs: الخريطة, الأماكن, البوصلة, المطر, التقويم; the app opens on the compass | The compass and almanac hub is what users check first | 2026-12-16 |
 | G3 | Screens not on the canvas (tracks list and detail, place editor, packs, settings, onboarding) were built from the foundations and **await Ghiath's review** | They were needed to finish the flows | 2026-12-16 |
+| G4 | The map's download offer card, the "online preview" chip, the overview's region tint (turquoise at 10%) and protected-area outlines (Outline `#3A476A`, dashed) use existing tokens; **they await Ghiath's review** like G3 | Built from the competitor notes on Ghiath's go-ahead | 2026-12-17 |
 
 ## Open issues
 
 - [ ] Legal route for store payments (blocks Pro, not the MVP)
-- [ ] First field-test region (East of Riyadh until confirmed)
+- [x] ~~First field-test region~~ — regions are countries and Saudi parts (D6, D8)
+- [ ] Hosting: the online preview reads packs straight from GitHub release assets; move to object storage behind a CDN if traffic grows
 - [ ] A local expert to review the anwa', seasons and durur tables
 - [ ] First partner club for verified tracks, with a written licence
 - [ ] Free trial length (B4)

@@ -48,7 +48,7 @@ Dependencies point inwards: `domain` depends on nothing but the Kotlin libraries
 | `car` | `ParkedCar`, `carGuidance` | CAR |
 | `almanac` | `PrayerTimesCalculator` (Umm al-Qura), `Anwa` (tawali', seasons, durur), `Moon`, `Sky`, `GetToday` | SKY, CMP |
 | `rain` | `RainGrid`, `NearestRain` | WX (data arrives in v1.1) |
-| `packs` | `Catalog`, `PackInfo`, `PackKind`, `PackPlanner` | PCK |
+| `packs` | `Catalog`, `RegionInfo` (country, provinces, outline), `PackInfo`, `PackKind`, `PackPlanner`, `MapRegions` (region under a point, map download offer, preview packs, country grouping), `Outline` | PCK, MAP-10..12 |
 | `settings` | `AppSettings`, `FeatureFlags` | APP |
 
 ## Key flows
@@ -56,6 +56,8 @@ Dependencies point inwards: `domain` depends on nothing but the Kotlin libraries
 **Recording a track (TRK-01..03).** The user presses record. On Android, `RecordingController` starts `RecordingService`, a foreground location service. On iOS, `BadiyaSdk.startRecording` turns on background location updates. Each fix goes through `RecordTrack.onFix` → `FixFilter` → `TrackRepository.appendPoint`, which writes to SQLite before returning. On the next launch, `RecordTrack.restore()` continues an unfinished track with the next sequence number. Stats are recomputed every 10 points, and `StopDetector` records stops longer than 5 minutes within 30 m.
 
 **Map packs (PCK).** `SqlPackRepository.refreshCatalog()` fetches `catalog.json` and caches it in settings. `PackInstaller.download(region)` runs `PackPlanner` (skips installed packs and Pro packs, and checks free space with a 200 MB margin), registers each pack, then calls the platform `PackDownloader`: WorkManager with HTTP Range resume on Android, URLSession on iOS. When a file arrives, `PackInstaller.onDownloaded` checks its size and SHA-256. Place-index GeoJSON is imported into the `place` table so search works offline. Only then is the pack marked `READY`. `MapStyle.build` turns the ready packs into a MapLibre style with `pmtiles://file://` sources and the label glyphs bundled in the app.
+
+**The map before and after a download (MAP-10..12).** `MapStyle.build` stacks three layers of data. The bundled overview map (`overview` source, zoom 0–8, copied from the app's assets or bundle) draws below zoom 9, with regions on the device tinted from the `regions` GeoJSON source (`MapStyle.regionsGeoJson`). Region packs draw from zoom 9: local files, or, while online and allowed, the catalog URLs of regions not on the device (`MapRegions.previewPacks`, streamed with `pmtiles://https`, never cached). The app reports the camera; `MapRegions.offer` returns the region under the map centre whose base map is missing, which the map shows as a card with size, Download and progress. Regions are grouped by `country` on the packs screen (`MapRegions.byCountry`); a region's `polygon` (from the catalog) decides containment, so Saudi Arabia's five parts do not overlap.
 
 **Navigation (NAV, TRK-06).** `GoTo.status(user, heading, speed)` gives the distance, bearing, cardinal word, a relative direction when the compass is available, and the arrival time. `Trackback` walks the recorded line in reverse with a 60 m look-ahead and reports when the user is off the track (100 m by default, set in Settings).
 

@@ -33,11 +33,19 @@ Override the catalog for a build: `./gradlew :androidApp:assembleDebug -Pbadiya.
 
 ## Add or change a map region
 
-1. Add the region to `data-pipeline/config/regions.json`: `id`, `name_ar`, `name_en`, `bbox` [west, south, east, north], `osm_extract` (Geofabrik path such as `asia/gcc-states`), `geonames_countries`, `imagery`.
+1. Add the region to `data-pipeline/config/regions.json`: `id`, `country` (and the country under `countries`), `name_ar`, `name_en`, `bbox` [west, south, east, north], `osm_extract` (Geofabrik path such as `asia/gcc-states`), `geonames_countries`, `imagery`, and a `dem` block. For a part of a country, list its provinces' ISO 3166-2 codes in `admin_areas` and their names in `areas_ar`/`areas_en` (see `data-pipeline/README.md`).
 2. `cd data-pipeline && python3 -m pytest -q`.
 3. Push. The "Build map packs" workflow runs on pipeline changes, monthly on the 3rd, or by hand (Actions → Build map packs → Run workflow, optionally for one region).
 4. It publishes `packs-<YYYY.MM>` and updates the `catalog` pre-release. Apps pick the new catalog up the next time the packs screen opens.
 5. Read the coverage table in the run summary before saying a region's data is good.
+
+## The overview map
+
+- Built by the pack workflow's `overview` job (`make overview`), published as `overview.pmtiles` on the `catalog` release.
+- Android: the Gradle task `fetchOverviewMap` downloads it into the APK's assets (`-Pbadiya.overviewUrl=` to change or, empty, skip). The app copies it to storage on first start (`platform/OverviewMap.kt`).
+- iOS: the "Fetch the overview map" pre-build script downloads it into `Badiya/Overview/` (git-ignored); `SKIP_OVERVIEW=1` skips it.
+- A build without network or before the first publish has no overview: the map then shows region packs only, as before.
+- To refresh it on its own: Actions → Build map packs → Run workflow with region `overview`. Users get the new one with the next app build.
 
 ## Read CI
 

@@ -6,9 +6,11 @@ Builds the offline map packs for the desert navigation app, every month, with no
 | --- | --- | --- | --- |
 | `base.pmtiles` – roads, tracks, wadis, labels | OpenStreetMap via Planetiler | ODbL | No |
 | `places_osm.pmtiles` – wells, wadis, peaks, dunes, camps | OpenStreetMap | ODbL | No |
-| `places_geonames.pmtiles` – gazetteer names (kept as a separate layer) | GeoNames | CC BY 4.0 | No |
-| `contours.pmtiles`, `hillshade.pmtiles` | Copernicus DEM GLO-30 | Copernicus DEM licence | No |
+| `places_geonames.pmtiles` – gazetteer names (kept as a separate layer from OSM) | GeoNames, plus Arabic names from NGA GNS | CC BY 4.0; GNS has no restrictions | No |
+| `contours.pmtiles`, `hillshade.pmtiles` | Copernicus DEM GLO-30 or GLO-90 | Copernicus DEM licence | No |
 | `imagery.pmtiles` (only when `"imagery": true`) | Sentinel-2 L2A, least-cloudy scene per tile | Copernicus Sentinel data terms | Yes |
+
+It also builds the **overview map** (`out/overview/overview.pmtiles`, zoom 0–8 over the Gulf and Levant, OSM only), which the apps bundle so the map is never empty before a download (`make overview`; extracts listed under `overview` in `config/regions.json`).
 
 It also writes `catalog.json`, the only file the app needs to list and download packs (no API server in the MVP), and a **coverage report** comparing how many wadis, wells and hills each source names in Arabic.
 
@@ -18,13 +20,25 @@ The workflow is `.github/workflows/build-packs.yml` at the repo root. It runs on
 
 It publishes everything as GitHub pre-release assets, with no storage account needed:
 - `packs-<YYYY.MM>`: `<region>--<pack>.pmtiles` and the place-index GeoJSON files
-- `catalog`: `catalog.json`, which the apps read from `https://github.com/GhiathMutlak/badiya/releases/download/catalog/catalog.json`
+- `catalog`: `catalog.json`, which the apps read from `https://github.com/GhiathMutlak/badiya/releases/download/catalog/catalog.json`, and `overview.pmtiles`, which the app builds fetch
+
+A run with a region list (for example `sa-c jo`) builds only those; add `overview` to the list to rebuild the overview map. The publish job keeps every region (and the overview) that was not rebuilt.
 
 The coverage table appears in the run summary, and the packs are also kept as a run artifact. To use S3-compatible storage instead (such as Cloudflare R2), add the secrets `S3_BUCKET`, `S3_ENDPOINT`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` and `PACKS_BASE_URL`.
 
 ## Add or change a region
 
-Edit `config/regions.json`. Each region needs an `id`, Arabic and English names, a `bbox` (west, south, east, north), the Geofabrik extract it falls in (`asia/gcc-states`, `asia/jordan`, …) and the GeoNames country codes. Regions are whole countries (Saudi Arabia, UAE, Bahrain, Qatar, Oman, Jordan). An optional `dem` block picks the terrain source (`glo30` or `glo90`), contour interval and contour max zoom; country-size regions use `glo90` to keep packs small.
+Edit `config/regions.json`. Each region needs an `id`, a `country` (listed under `countries`), Arabic and English names, a `bbox` (west, south, east, north), the Geofabrik extract it falls in (`asia/gcc-states`, `asia/jordan`, …) and the GeoNames country codes. Small countries are one region; Saudi Arabia is five (`sa-n`, `sa-c`, `sa-e`, `sa-w`, `sa-s`).
+
+A region made of whole provinces lists their ISO 3166-2 codes in `admin_areas` (for example `["SA-01", "SA-05"]`) and a province list in `areas_ar`/`areas_en`. `pipeline.areas` then cuts the outline from the OSM boundaries; the OSM extract, the terrain (transparent outside the outline), the gazetteer and the catalog all use it, and its `bbox` becomes only a fallback.
+
+An optional `dem` block picks the terrain source (`glo30` or `glo90`), contour interval and contour max zoom; country-size regions use `glo90` to keep packs small.
+
+## Place names
+
+- OSM: wells, wadis, peaks, dunes, camps and localities with `name:ar` or an Arabic `name` (`pipeline.osm_desert`).
+- GeoNames: wadis, wells, hills, villages, meadows and ruins with their Arabic alternate names (`pipeline.geonames_places`).
+- NGA GEOnet Names Server: Arabic-script names only (`pipeline.gns`). They fill GeoNames features that lack an Arabic name and add new features; matches within about 2 km are not duplicated. The GNS country file is found automatically (or set `GNS_URL`); if it cannot be fetched the step is skipped and the run summary says so.
 
 ## Run it locally
 

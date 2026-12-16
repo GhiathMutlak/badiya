@@ -140,7 +140,11 @@ Version 1 has 13 features. Every requirement has an ID, a priority and an accept
 | MAP-06 | Long-press adds a place at that point | P0 | The new place appears in Places, "Mine" |
 | MAP-07 | Map controls: zoom, north-up/heading-up, my location | P0 | Heading-up rotates without jitter at walking speed |
 | MAP-08 | Offline satellite imagery layer | P1 | Shows in airplane mode; layer switch under 1 s |
-| MAP-09 | Protected areas and speed cameras | P2 | Shown offline |
+| MAP-09 | Protected areas and speed cameras | P2 | Shown offline; protected areas are outlined and their names open the place sheet |
+| MAP-10 | Overview map bundled in the app (zoom 0–8, Gulf and Levant): borders, cities, main roads, sand, water, protected areas, Arabic names; regions on the device are tinted on it | P0 | The map is never empty, even offline on first launch |
+| MAP-11 | Online preview: while online, regions not downloaded are streamed from the catalog's packs (map and place names), with a visible "online preview" label | P1 | Can be turned off in the layers sheet; nothing streamed is presented as available offline |
+| MAP-12 | Download offer on the map: from zoom 8, the region under the map centre, if not on the device, shows its name, provinces, size and a Download button, then the progress | P0 | Dismissable per session; a running download keeps showing its progress |
+| MAP-13 | "Open in another app" on the place sheet (geo: URI on Android, Apple Maps on iOS) | P2 | Opens the point in another maps app |
 
 ### 4.3 Navigation (NAV)
 
@@ -227,7 +231,7 @@ Version 1 has 13 features. Every requirement has an ID, a priority and an accept
 
 | ID | Requirement | Pri | Acceptance criteria |
 | --- | --- | --- | --- |
-| PCK-01 | Fetch `catalog.json` and list regions with pack sizes | P0 | Works with no account |
+| PCK-01 | Fetch `catalog.json` and list regions with pack sizes, grouped by country; large countries are split into parts made of whole provinces | P0 | Works with no account; the user's own country first |
 | PCK-02 | Download, pause, resume and delete packs; verify each file against its sha256 | P0 | An interrupted download resumes; a corrupt file is rejected and deleted |
 | PCK-03 | Show storage used per pack and free space; warn before running out | P0 | Warning before starting a download that would not fit |
 | PCK-04 | Notify when a newer pack version exists | P1 | Update keeps the old pack until the new one is verified |
@@ -400,7 +404,7 @@ The shared core and the Android app are built first, then iOS screen by screen; 
 | Screen | Requirements | Shared package | Designed |
 | --- | --- | --- | --- |
 | Compass | CMP-01–08 | `navigation`, `almanac` | Yes |
-| Map, place sheet, layers | MAP-01–09, NAV-01, NAV-08 | `places`, `packs`, `navigation` | Yes |
+| Map, place sheet, layers | MAP-01–13, NAV-01, NAV-08 | `places`, `packs`, `navigation` | Yes |
 | Places, place editor | PLC-01–06 | `places` | Yes (editor: no) |
 | Navigate (go-to) | NAV-02–07 | `navigation` | Yes |
 | Recording, trackback | TRK-01–06 | `tracks` | Yes |
