@@ -262,3 +262,19 @@ def test_fetch_osm_best_effort_stops_after_a_failure(tmp_path, monkeypatch):
     monkeypatch.setattr(fetch_osm, "download", lambda *a, **k: (_ for _ in ()).throw(ConnectionError("down")))
     assert fetch_osm.main([str(tmp_path), "--best-effort", "asia/iran", "africa/egypt"]) == 0
     assert fetch_osm.main([str(tmp_path), "asia/iran"]) == 1
+
+
+def test_wikidata_fills_missing_arabic_by_geonames_id():
+    from pipeline import wikidata_names
+    data = {"results": {"bindings": [
+        {"gn": {"value": "101"}, "label": {"value": "وادي الرمة"}},
+        {"gn": {"value": "102"}, "label": {"value": "Latin only"}},
+    ]}}
+    labels = wikidata_names.labels_from_result(data)
+    assert labels == {"101": "وادي الرمة"}
+    feats = [{"properties": {"source": "geonames", "source_id": "101", "name": "Wadi ar Rimah", "name_ar": None}},
+             {"properties": {"source": "geonames", "source_id": "103", "name": "x", "name_ar": "قائم"}},
+             {"properties": {"source": "gns", "source_id": "gns:101", "name_ar": None}}]
+    assert wikidata_names.fill(feats, labels) == 1
+    assert feats[0]["properties"]["name_ar"] == "وادي الرمة" and feats[0]["properties"]["name_ar_source"] == "wikidata"
+    assert feats[1]["properties"]["name_ar"] == "قائم"

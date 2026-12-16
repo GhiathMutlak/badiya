@@ -188,7 +188,12 @@ def find_country_url(cc: str) -> str | None:
     if os.environ.get("GNS_URL"):
         return os.environ["GNS_URL"]
     fips = FIPS.get(cc, cc.lower())
-    for pattern in CANDIDATES:
+    # NGA's servers refuse many cloud runners. A copy of the country files can be put on a
+    # release of this repository (tag gns-data, files <fips>.zip) or anywhere GNS_URL_TEMPLATE points.
+    own = [os.environ["GNS_URL_TEMPLATE"]] if os.environ.get("GNS_URL_TEMPLATE") else []
+    repo = os.environ.get("GITHUB_REPOSITORY", "GhiathMutlak/badiya")
+    own.append(f"https://github.com/{repo}/releases/download/gns-data/{{fips}}.zip")
+    for pattern in own + CANDIDATES:
         url = pattern.format(fips=fips)
         try:
             req = urllib.request.Request(url, method="HEAD", headers={"User-Agent": "Mozilla/5.0"})
