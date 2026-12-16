@@ -2,7 +2,7 @@
 
 Offline desert navigation for the Gulf: maps that work with no coverage, track recording and trackback, "where is my car", coordinates in every format people actually paste, qibla and prayer times, and the traditional calendar of the anwa' and seasons.
 
-The requirements live in the SRS (Claude Docs) and the approved screens in the "ليل البادية" design canvas.
+Start with [CLAUDE.md](CLAUDE.md) and [docs/](docs/README.md): requirements ([SRS](docs/SRS.md)), [decisions](docs/decisions.md), [architecture](docs/architecture.md), [design system](docs/design-system.md), [status](docs/status.md) and the [runbook](docs/runbook.md).
 
 ## Layout
 

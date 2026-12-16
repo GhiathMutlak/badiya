@@ -14,11 +14,13 @@ It also writes `catalog.json`, the only file the app needs to list and download 
 
 ## Run it automatically (GitHub Actions)
 
-1. Create a GitHub repository and push this folder to it.
-2. Open **Actions → Build map packs → Run workflow**. With no storage set up, the packs, catalog and coverage report are attached to the run as a downloadable artifact, and the coverage table appears in the run summary.
-3. To publish packs for the app, create a Cloudflare R2 bucket (or any S3-compatible storage) and add these repository secrets:
-   `S3_BUCKET`, `S3_ENDPOINT`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `PACKS_BASE_URL` (the bucket's public URL).
-4. From then on it runs by itself at 02:17 UTC on the 3rd of every month.
+The workflow is `.github/workflows/build-packs.yml` at the repo root. It runs on the 3rd of every month at 02:17 UTC, whenever `data-pipeline/` changes, or by hand (**Actions → Build map packs → Run workflow**, optionally for one region).
+
+It publishes everything as GitHub pre-release assets, with no storage account needed:
+- `packs-<YYYY.MM>`: `<region>--<pack>.pmtiles` and the place-index GeoJSON files
+- `catalog`: `catalog.json`, which the apps read from `https://github.com/GhiathMutlak/badiya/releases/download/catalog/catalog.json`
+
+The coverage table appears in the run summary, and the packs are also kept as a run artifact. To use S3-compatible storage instead (such as Cloudflare R2), add the secrets `S3_BUCKET`, `S3_ENDPOINT`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` and `PACKS_BASE_URL`.
 
 ## Add or change a region
 
@@ -26,7 +28,7 @@ Edit `config/regions.json`. Each region needs an `id`, Arabic and English names,
 
 ## Run it locally
 
-Needs Python 3.11+, Java 21, osmium-tool, GDAL, tippecanoe and the `pmtiles` CLI.
+Needs Python 3.11+, Java 25 (for Planetiler 0.11.2), osmium-tool, GDAL, tippecanoe and the `pmtiles` CLI.
 
 ```bash
 pip install -r requirements.txt

@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>iOS · الخريطة</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;500;600;700&amp;family=Reem+Kufi:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+*{box-sizing:border-box}
+a{color:#4CC2B0}a:hover{color:#7FD8CA}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;text-decoration:none;color:#9AA3BA;font-size:12px;font-weight:500}
+.tab span{width:60px;height:32px;border-radius:16px;display:flex;align-items:center;justify-content:center}
+.chip{height:34px;padding:0 14px;border-radius:17px;border:1px solid #3A476A;background:#172039;color:#C9CEDC;font-family:inherit;font-size:13px;white-space:nowrap}
+.mb{width:48px;height:48px;border:0;background:transparent;display:flex;align-items:center;justify-content:center}
+</style>
+</helmet>
+<div dir="rtl" style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #1A2440; color: #EEF0F5; font-family: 'Readex Pro', system-ui, sans-serif">
+<svg direction="ltr" width="390" height="844" viewBox="0 0 390 844" style="position: absolute; inset: 0" aria-hidden="true" font-family="Readex Pro, sans-serif">
+<rect width="390" height="844" fill="#1A2440"/>
+<g fill="none" stroke="#222C4A" stroke-width="1.4">
+<path d="M-10 200 C 70 160, 150 240, 240 190 S 360 150, 400 200"/><path d="M-10 222 C 70 182, 150 262, 240 212 S 360 172, 400 222"/>
+<path d="M-10 470 C 80 430, 160 510, 250 460 S 360 430, 400 470"/><path d="M-10 492 C 80 452, 160 532, 250 482 S 360 452, 400 492"/>
+</g>
+<ellipse cx="282" cy="268" rx="46" ry="26" fill="#1F3A3A" opacity="0.9"/>
+<ellipse cx="150" cy="560" rx="34" ry="20" fill="#1F3A3A" opacity="0.9"/>
+<path d="M400 330 C 320 370, 270 340, 200 400 S 70 480, -10 460" fill="none" stroke="#24486A" stroke-width="10" stroke-linecap="round"/>
+<path d="M300 -10 C 280 80, 300 160, 282 268" fill="none" stroke="#24486A" stroke-width="5" stroke-linecap="round"/>
+<g fill="none" stroke="#A8916A" stroke-width="2" stroke-dasharray="7 5">
+<path d="M40 860 C 70 720, 150 640, 190 520 S 250 330, 282 268"/>
+<path d="M-10 610 C 80 590, 140 620, 220 590 S 330 540, 400 560"/>
+<path d="M190 520 C 170 525, 160 540, 150 560"/>
+</g>
+<path d="M-10 160 L 400 120" stroke="#6E7A97" stroke-width="3"/>
+<text x="250" y="150" font-size="11" fill="#9AA3BA" transform="rotate(-5.5 250 150)">طريق الملك فهد</text>
+<text x="282" y="248" text-anchor="middle" font-size="13" font-weight="600" fill="#EEF0F5">روضة خريم</text>
+<text x="150" y="545" text-anchor="middle" font-size="12" font-weight="600" fill="#C9CEDC">روضة الحفنة</text>
+<text x="300" y="362" font-size="12" fill="#7FA6C2" transform="rotate(-24 300 362)">شعيب الجافورة</text>
+<text x="222" y="632" font-size="11" fill="#C9B48E" transform="rotate(-12 222 632)">درب الردمية</text>
+<text x="205" y="470" font-size="11" fill="#C9B48E" transform="rotate(-68 205 470)">درب خريم</text>
+<g transform="translate(150 330)"><circle r="5" fill="#7FA6C2"/><text x="-10" y="4" font-size="11" fill="#7FA6C2" text-anchor="end">بئر الثمامة</text></g>
+<g transform="translate(330 420)"><path d="M0 -7 L6 4 L-6 4 Z" fill="#C9B48E"/><text x="-10" y="4" font-size="11" fill="#C9B48E" text-anchor="end">جبل الرويس</text></g>
+<path d="M190 520 L 282 268" stroke="#4CC2B0" stroke-width="3" stroke-dasharray="1 7" stroke-linecap="round"/>
+<circle cx="282" cy="268" r="9" fill="#4CC2B0" stroke="#121B33" stroke-width="3"/>
+<path d="M190 520 L178 494 L202 494 Z" fill="#4CC2B0" opacity="0.25" transform="rotate(20 190 520)"/>
+<circle cx="190" cy="520" r="9" fill="#EEF0F5" stroke="#4CC2B0" stroke-width="4"/>
+</svg>
+
+<div style="position: absolute; top: 12px; left: 12px; right: 12px; height: 48px; border-radius: 12px; background: rgba(28,39,68,0.96); display: flex; align-items: center; gap: 10px; padding: 0 4px 0 14px">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#9AA3BA" stroke-width="2" stroke-linecap="round" style="margin-inline-start: 12px; flex-shrink: 0" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+<label style="flex-grow: 1; font-size: 15px; color: #9AA3BA">مكان، درب، أو إحداثيات</label>
+<button class="mb" aria-label="طبقات الخريطة" style="border-radius: 24px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#EEF0F5" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/></svg></button>
+</div>
+
+<div style="position: absolute; top: 70px; right: 12px; left: 0; display: flex; gap: 8px; overflow: hidden">
+<button class="chip" style="background: #D9C29A; border-color: #D9C29A; color: #1A1408; font-weight: 600">روضات</button>
+<button class="chip">آبار وموارد</button>
+<button class="chip">أودية وشعبان</button>
+<button class="chip">مخيمات</button>
+<button class="chip">جبال</button>
+</div>
+
+<div style="position: absolute; left: 12px; top: 300px; width: 46px; border-radius: 12px; background: rgba(28,39,68,0.96); display: flex; flex-direction: column; padding: 2px 0">
+<button class="mb" aria-label="تكبير"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#EEF0F5" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+<button class="mb" aria-label="تصغير"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#EEF0F5" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+<div style="height: 1px; background: #2C3958; margin: 2px 10px"></div>
+<button class="mb" aria-label="الشمال"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l4 9h-8z" fill="#F0A08F"/><path d="M12 21l-4-9h8z" fill="#5A6788"/></svg></button>
+<button class="mb" aria-label="موقعي"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#4CC2B0" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
+</div>
+
+<button aria-label="ابدأ تسجيل المسار" style="position: absolute; left: 16px; bottom: 300px; width: 56px; height: 56px; border: 0; border-radius: 28px; background: #C4402A; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7" fill="none" stroke="#FFFFFF" stroke-width="2"/><circle cx="12" cy="12" r="3.5" fill="#FFFFFF"/></svg></button>
+
+<section aria-label="روضة خريم" style="position: absolute; left: 0; right: 0; bottom: 83px; background: #121B33; border-radius: 22px 22px 0 0; padding: 6px 20px 18px; display: flex; flex-direction: column; gap: 12px">
+<div style="align-self: center; width: 36px; height: 5px; border-radius: 3px; background: #5A6788"></div>
+<div style="display: flex; justify-content: space-between; align-items: flex-start">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<h2 style="margin: 0; font-family: 'Reem Kufi', serif; font-size: 26px; font-weight: 700; line-height: 1.2">روضة خريم</h2>
+<span style="font-size: 13px; color: #9AA3BA">روضة، من OpenStreetMap، تحقق منها نادٍ في <span dir="ltr">2025</span></span>
+</div>
+<button aria-label="إضافة إلى المفضلة" style="width: 48px; height: 48px; border: 0; border-radius: 24px; background: transparent; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#C9CEDC" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button>
+</div>
+<div style="display: flex; align-items: center; gap: 10px">
+<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#4CC2B0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="transform: rotate(20deg)" aria-hidden="true"><path d="M12 20V4M6 10l6-6 6 6"/></svg>
+<span style="font-size: 20px; font-weight: 600"><span dir="ltr">38.4</span> كم</span>
+<span style="font-size: 16px; color: #C9CEDC">شمال شرقي</span>
+</div>
+<div style="display: grid; grid-template-columns: 2fr 1fr; gap: 10px">
+<button style="height: 52px; border: 0; border-radius: 12px; background: #4CC2B0; color: #0E2A27; font-family: inherit; font-size: 16px; font-weight: 600">انطلق إليها</button>
+<button style="height: 52px; border: 0; border-radius: 12px; background: #1C2744; color: #EEF0F5; font-family: inherit; font-size: 15px">شارك</button>
+</div>
+</section>
+
+<nav aria-label="التنقل الرئيسي" style="position: absolute; left: 0; right: 0; bottom: 0; height: 83px; background: rgba(23,32,57,0.97); border-top: 1px solid #25304F; display: flex; padding: 7px 4px 0">
+<a href="#" style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; text-decoration: none; color: #4CC2B0; font-size: 10.5px; font-weight: 600"><svg width="26" height="26" viewBox="0 0 24 24" fill="rgba(76,194,176,0.2)" stroke="#4CC2B0" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg>الخريطة</a>
+<a href="#" style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; text-decoration: none; color: #8A93AA; font-size: 10.5px; font-weight: 500"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#8A93AA" stroke-width="1.8"  aria-hidden="true"><path d="M12 21s7-7 7-12a7 7 0 0 0-14 0c0 5 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>الأماكن</a>
+<a href="#" style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; text-decoration: none; color: #8A93AA; font-size: 10.5px; font-weight: 500"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#8A93AA" stroke-width="1.8"  aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6l2.5 6L12 18l-2.5-6z"/></svg>البوصلة</a>
+<a href="#" style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; text-decoration: none; color: #8A93AA; font-size: 10.5px; font-weight: 500"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#8A93AA" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M7 15a4 4 0 0 1 0-8 5 5 0 0 1 9.6-1.5A3.5 3.5 0 0 1 17 15z"/><path d="M8 18l-1 2M12 18l-1 2M16 18l-1 2"/></svg>المطر</a>
+<a href="#" style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; text-decoration: none; color: #8A93AA; font-size: 10.5px; font-weight: 500"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#8A93AA" stroke-width="1.8"  aria-hidden="true"><path d="M15 4a8 8 0 1 0 5 13A7 7 0 0 1 15 4z"/></svg>التقويم</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

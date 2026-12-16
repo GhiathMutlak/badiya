@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>Android · التقويم والأنواء</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;500;600;700&amp;family=Reem+Kufi:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+*{box-sizing:border-box}
+a{color:#4CC2B0}a:hover{color:#7FD8CA}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;text-decoration:none;color:#9AA3BA;font-size:12px;font-weight:500}
+.tab span{width:60px;height:32px;border-radius:16px;display:flex;align-items:center;justify-content:center}
+.seg{flex:1;height:38px;border:0;background:transparent;color:#C9CEDC;font-family:inherit;font-size:13px;white-space:nowrap}
+.per{display:flex;flex-direction:column;gap:8px;padding:14px 0;border-bottom:1px solid #1F2A47}
+.ticks{display:flex;gap:3px;height:8px}
+.ticks i{flex:1;border-radius:2px;background:#25304F}
+</style>
+</helmet>
+<div dir="rtl" style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #121B33; color: #EEF0F5; font-family: 'Readex Pro', system-ui, sans-serif">
+
+<header style="height: 64px; display: flex; align-items: flex-end; padding: 0 20px 6px">
+<h1 style="margin: 0; font-family: 'Reem Kufi', serif; font-size: 28px; font-weight: 700; line-height: 1.2">التقويم</h1>
+</header>
+
+<div role="tablist" style="margin: 10px 16px 0; height: 40px; border: 1px solid #3A476A; border-radius: 20px; display: flex; overflow: hidden">
+<button class="seg" role="tab" aria-selected="true" style="background: #2A3656; color: #EEF0F5; font-weight: 600">اليوم</button>
+<button class="seg" role="tab" aria-selected="false" style="border-inline-start: 1px solid #3A476A">المواسم</button>
+<button class="seg" role="tab" aria-selected="false" style="border-inline-start: 1px solid #3A476A">منازل القمر</button>
+<button class="seg" role="tab" aria-selected="false" style="border-inline-start: 1px solid #3A476A">الدرور</button>
+</div>
+
+<div style="padding: 22px 20px 6px; display: flex; flex-direction: column; gap: 10px">
+<span style="font-family: 'Reem Kufi', serif; font-size: 58px; font-weight: 700; line-height: 1.1">الأربعاء</span>
+<div style="display: flex; align-items: center; gap: 14px; font-size: 16px">
+<span>٢٧ جمادى الآخرة ١٤٤٨</span>
+<span style="width: 1px; height: 18px; background: #3A476A"></span>
+<span style="color: #9AA3BA">9 ديسمبر 2026</span>
+</div>
+</div>
+
+<div style="padding: 0 20px">
+<div class="per">
+<div style="display: flex; justify-content: space-between; align-items: baseline">
+<span style="display: flex; align-items: baseline; gap: 10px"><span style="font-size: 13px; color: #D9C29A">الطالع</span><span style="font-family: 'Reem Kufi', serif; font-size: 24px; font-weight: 600">الإكليل</span></span>
+<span style="font-size: 13px; color: #9AA3BA">اليوم <span dir="ltr">3</span> من <span dir="ltr">13</span></span>
+</div>
+<div class="ticks" aria-hidden="true"><i style="background: #D9C29A"></i><i style="background: #D9C29A"></i><i style="background: #D9C29A"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<span style="font-size: 12px; color: #9AA3BA">يليه القلب بعد <span dir="ltr">11</span> يوماً</span>
+</div>
+
+<div class="per">
+<div style="display: flex; justify-content: space-between; align-items: baseline">
+<span style="display: flex; align-items: baseline; gap: 10px"><span style="font-size: 13px; color: #D9C29A">الموسم</span><span style="font-family: 'Reem Kufi', serif; font-size: 24px; font-weight: 600">المربعانية</span></span>
+<span style="font-size: 13px; color: #9AA3BA">اليوم <span dir="ltr">3</span> من <span dir="ltr">40</span></span>
+</div>
+<div style="height: 8px; border-radius: 4px; background: #25304F" aria-hidden="true"><div style="width: 7.5%; height: 8px; border-radius: 4px; background: #D9C29A"></div></div>
+<span style="font-size: 12px; color: #9AA3BA">أشد ليالي البرد، احمل غطاءً إضافياً للمبيت</span>
+</div>
+
+<div class="per">
+<div style="display: flex; justify-content: space-between; align-items: baseline">
+<span style="display: flex; align-items: baseline; gap: 10px"><span style="font-size: 13px; color: #D9C29A">الفصل</span><span style="font-family: 'Reem Kufi', serif; font-size: 24px; font-weight: 600">الخريف</span></span>
+<span style="font-size: 13px; color: #9AA3BA">اليوم <span dir="ltr">79</span> من <span dir="ltr">90</span></span>
+</div>
+<div style="height: 8px; border-radius: 4px; background: #25304F" aria-hidden="true"><div style="width: 87.8%; height: 8px; border-radius: 4px; background: #D9C29A"></div></div>
+<span style="font-size: 12px; color: #9AA3BA">يدخل الشتاء بعد <span dir="ltr">12</span> يوماً</span>
+</div>
+
+<div style="display: flex; align-items: center; gap: 14px; padding: 16px 0">
+<svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="18" fill="#25304F"/><path d="M22 4a18 18 0 0 0 0 36a15 18 0 0 1 0-36z" fill="#EEF0F5"/></svg>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 15px; font-weight: 600">هلال آخر الشهر</span>
+<span style="font-size: 13px; color: #9AA3BA">يُرى شرقاً قبل الفجر، والاقتران بعد يومين تقريباً</span>
+</div>
+</div>
+</div>
+
+<div style="margin: 0 16px; background: #1C2744; border-radius: 14px; padding: 12px 14px; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); text-align: center; gap: 2px">
+<span style="display: flex; flex-direction: column; gap: 2px; font-size: 11px; color: #9AA3BA">الفجر<span dir="ltr" style="font-size: 14px; color: #EEF0F5">5:12</span></span>
+<span style="display: flex; flex-direction: column; gap: 2px; font-size: 11px; color: #9AA3BA">الشروق<span dir="ltr" style="font-size: 14px; color: #EEF0F5">6:34</span></span>
+<span style="display: flex; flex-direction: column; gap: 2px; font-size: 11px; color: #9AA3BA">الظهر<span dir="ltr" style="font-size: 14px; color: #EEF0F5">11:50</span></span>
+<span style="display: flex; flex-direction: column; gap: 2px; font-size: 11px; color: #D9C29A; font-weight: 600">العصر<span dir="ltr" style="font-size: 14px; color: #D9C29A">2:51</span></span>
+<span style="display: flex; flex-direction: column; gap: 2px; font-size: 11px; color: #9AA3BA">المغرب<span dir="ltr" style="font-size: 14px; color: #EEF0F5">5:07</span></span>
+<span style="display: flex; flex-direction: column; gap: 2px; font-size: 11px; color: #9AA3BA">العشاء<span dir="ltr" style="font-size: 14px; color: #EEF0F5">6:37</span></span>
+</div>
+
+<nav aria-label="التنقل الرئيسي" style="position: absolute; left: 0; right: 0; bottom: 0; height: 80px; background: #172039; display: flex; align-items: center; padding: 0 4px">
+<a href="#" class="tab"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#9AA3BA" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg></span>الخريطة</a>
+<a href="#" class="tab"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#9AA3BA" stroke-width="1.8" aria-hidden="true"><path d="M12 21s7-7 7-12a7 7 0 0 0-14 0c0 5 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></svg></span>الأماكن</a>
+<a href="#" class="tab"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#9AA3BA" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6l2.5 6L12 18l-2.5-6z"/></svg></span>البوصلة</a>
+<a href="#" class="tab"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#9AA3BA" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M7 15a4 4 0 0 1 0-8 5 5 0 0 1 9.6-1.5A3.5 3.5 0 0 1 17 15z"/><path d="M8 18l-1 2M12 18l-1 2M16 18l-1 2"/></svg></span>المطر</a>
+<a href="#" class="tab" style="color: #EEF0F5; font-weight: 600"><span style="background: rgba(76,194,176,0.18)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#4CC2B0" stroke-width="1.8" aria-hidden="true"><path d="M15 4a8 8 0 1 0 5 13A7 7 0 0 1 15 4z"/></svg></span>التقويم</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

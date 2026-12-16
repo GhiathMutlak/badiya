@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>Android · المطر</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;500;600;700&amp;family=Reem+Kufi:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+*{box-sizing:border-box}
+a{color:#4CC2B0}a:hover{color:#7FD8CA}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;text-decoration:none;color:#9AA3BA;font-size:12px;font-weight:500}
+.tab span{width:60px;height:32px;border-radius:16px;display:flex;align-items:center;justify-content:center}
+.seg{flex:1;height:38px;border:0;background:transparent;color:#C9CEDC;font-family:inherit;font-size:14px}
+.rr{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid #1F2A47}
+</style>
+</helmet>
+<div dir="rtl" style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #121B33; color: #EEF0F5; font-family: 'Readex Pro', system-ui, sans-serif">
+
+<header style="height: 64px; display: flex; align-items: flex-end; justify-content: space-between; padding: 0 20px 6px">
+<h1 style="margin: 0; font-family: 'Reem Kufi', serif; font-size: 28px; font-weight: 700; line-height: 1.2">المطر</h1>
+<span style="font-size: 13px; color: #D9C29A">آخر تحديث قبل <span dir="ltr">3</span> ساعات</span>
+</header>
+
+<div role="tablist" style="margin: 10px 16px 0; height: 40px; border: 1px solid #3A476A; border-radius: 20px; display: flex; overflow: hidden">
+<button class="seg" role="tab" aria-selected="false">آخر <span dir="ltr">24</span> ساعة</button>
+<button class="seg" role="tab" aria-selected="true" style="background: #2A3656; color: #EEF0F5; font-weight: 600; border-inline-start: 1px solid #3A476A">آخر أسبوع</button>
+<button class="seg" role="tab" aria-selected="false" style="border-inline-start: 1px solid #3A476A">آخر <span dir="ltr">84</span> يوماً</button>
+</div>
+
+<svg direction="ltr" width="390" height="370" viewBox="0 0 390 370" style="display: block; margin-top: 12px" role="img" aria-label="خريطة المطر المتراكم في الأسبوع الماضي حول الرياض" font-family="Readex Pro, sans-serif">
+<defs><filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="9"/></filter></defs>
+<rect width="390" height="370" fill="#1A2440"/>
+<g fill="none" stroke="#222C4A" stroke-width="1.3"><path d="M-10 60 C 80 30, 160 90, 260 50 S 360 40, 400 70"/><path d="M-10 280 C 90 250, 170 310, 260 270 S 360 250, 400 280"/></g>
+<g filter="url(#soft)">
+<ellipse cx="100" cy="80" rx="70" ry="40" fill="#1F4E79"/>
+<ellipse cx="118" cy="98" rx="44" ry="24" fill="#3C8DC5"/>
+<ellipse cx="124" cy="104" rx="20" ry="12" fill="#8FD0F2"/>
+<ellipse cx="248" cy="186" rx="40" ry="22" fill="#1F4E79"/>
+<ellipse cx="255" cy="190" rx="18" ry="10" fill="#3C8DC5"/>
+<ellipse cx="40" cy="250" rx="36" ry="26" fill="#1F4E79"/>
+</g>
+<path d="M330 -10 C 300 80, 300 200, 270 380" fill="none" stroke="#6E7A97" stroke-width="2.5" opacity="0.7"/>
+<g font-size="12" fill="#C9CEDC">
+<circle cx="257" cy="236" r="3" fill="#C9CEDC"/><text x="264" y="240">الرياض</text>
+<circle cx="89" cy="64" r="3" fill="#C9CEDC"/><text x="96" y="62">الزلفي</text>
+<circle cx="133" cy="107" r="3" fill="#C9CEDC"/><text x="140" y="125">المجمعة</text>
+<circle cx="128" cy="177" r="3" fill="#C9CEDC"/><text x="135" y="181">شقراء</text>
+<circle cx="53" cy="258" r="3" fill="#C9CEDC"/><text x="60" y="262">الدوادمي</text>
+<circle cx="310" cy="296" r="3" fill="#C9CEDC"/><text x="317" y="300">الخرج</text>
+</g>
+<circle cx="248" cy="228" r="8" fill="#EEF0F5" stroke="#4CC2B0" stroke-width="4"/>
+<g transform="translate(16 300)">
+<rect x="0" y="0" width="160" height="28" rx="14" fill="#121B33" opacity="0.92"/>
+<rect x="12" y="11" width="24" height="6" rx="3" fill="#1F4E79"/><rect x="38" y="11" width="24" height="6" rx="3" fill="#3C8DC5"/><rect x="64" y="11" width="24" height="6" rx="3" fill="#8FD0F2"/>
+<text x="96" y="18" font-size="11" fill="#C9CEDC">من <tspan direction="ltr">2</tspan> إلى <tspan direction="ltr">25</tspan> مم</text>
+</g>
+</svg>
+
+<section style="position: absolute; left: 0; right: 0; bottom: 80px; height: 290px; background: #121B33; border-radius: 28px 28px 0 0; padding: 14px 20px 0; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="position: relative; height: 24px" aria-label="الفترة: آخر سبعة أيام">
+<div style="position: absolute; top: 10px; left: 0; right: 0; height: 4px; border-radius: 2px; background: #25304F"></div>
+<div style="position: absolute; top: 10px; left: 0; width: 8.3%; height: 4px; border-radius: 2px; background: #8FD0F2"></div>
+<div style="position: absolute; top: 2px; left: calc(8.3% - 10px); width: 20px; height: 20px; border-radius: 10px; background: #EEF0F5"></div>
+</div>
+<div style="display: flex; justify-content: space-between; font-size: 12px; color: #9AA3BA"><span>قبل <span dir="ltr">84</span> يوماً</span><span>اليوم</span></div>
+</div>
+
+<h2 style="margin: 4px 0 0; font-size: 15px; font-weight: 600; color: #C9CEDC">أقرب مطر إليك</h2>
+<div style="display: flex; flex-direction: column">
+<div class="rr">
+<span style="width: 44px; height: 44px; border-radius: 12px; background: rgba(60,141,197,0.18); display: flex; flex-direction: column; align-items: center; justify-content: center; flex-shrink: 0"><span dir="ltr" style="font-size: 15px; font-weight: 600; color: #8FD0F2; line-height: 1">9</span><span style="font-size: 10px; color: #8FD0F2">مم</span></span>
+<span style="flex-grow: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 600">شمال الرياض، قرب روضة التنهات</span><span style="font-size: 12px; color: #9AA3BA">قبل <span dir="ltr">6</span> أيام، <span dir="ltr">9.8</span> كم شمال</span></span>
+<button aria-label="انطلق إلى منطقة المطر" style="width: 44px; height: 44px; border: 0; border-radius: 22px; background: #4CC2B0; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="20" height="20" viewBox="0 0 24 24" fill="#0E2A27" aria-hidden="true"><path d="M21 3L3 10.5l7.5 3 3 7.5z"/></svg></button>
+</div>
+<div class="rr">
+<span style="width: 44px; height: 44px; border-radius: 12px; background: rgba(143,208,242,0.2); display: flex; flex-direction: column; align-items: center; justify-content: center; flex-shrink: 0"><span dir="ltr" style="font-size: 15px; font-weight: 600; color: #CDEBFA; line-height: 1">24</span><span style="font-size: 10px; color: #CDEBFA">مم</span></span>
+<span style="flex-grow: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 600">بين الزلفي والمجمعة</span><span style="font-size: 12px; color: #9AA3BA">قبل <span dir="ltr">3</span> أيام، <span dir="ltr">186</span> كم شمال غربي</span></span>
+<button aria-label="انطلق إلى منطقة المطر" style="width: 44px; height: 44px; border: 0; border-radius: 22px; background: #4CC2B0; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="20" height="20" viewBox="0 0 24 24" fill="#0E2A27" aria-hidden="true"><path d="M21 3L3 10.5l7.5 3 3 7.5z"/></svg></button>
+</div>
+</div>
+<p style="margin: 0; font-size: 12px; color: #9AA3BA">تقدير من بيانات الأقمار الصناعية، وقد يختلف عن المطر الفعلي على الأرض.</p>
+</section>
+
+<nav aria-label="التنقل الرئيسي" style="position: absolute; left: 0; right: 0; bottom: 0; height: 80px; background: #172039; display: flex; align-items: center; padding: 0 4px">
+<a href="#" class="tab"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#9AA3BA" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg></span>الخريطة</a>
+<a href="#" class="tab"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#9AA3BA" stroke-width="1.8" aria-hidden="true"><path d="M12 21s7-7 7-12a7 7 0 0 0-14 0c0 5 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></svg></span>الأماكن</a>
+<a href="#" class="tab"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#9AA3BA" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6l2.5 6L12 18l-2.5-6z"/></svg></span>البوصلة</a>
+<a href="#" class="tab" style="color: #EEF0F5; font-weight: 600"><span style="background: rgba(76,194,176,0.18)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#4CC2B0" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M7 15a4 4 0 0 1 0-8 5 5 0 0 1 9.6-1.5A3.5 3.5 0 0 1 17 15z"/><path d="M8 18l-1 2M12 18l-1 2M16 18l-1 2"/></svg></span>المطر</a>
+<a href="#" class="tab"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#9AA3BA" stroke-width="1.8" aria-hidden="true"><path d="M15 4a8 8 0 1 0 5 13A7 7 0 0 1 15 4z"/></svg></span>التقويم</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>
