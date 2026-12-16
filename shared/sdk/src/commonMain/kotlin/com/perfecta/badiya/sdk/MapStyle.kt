@@ -271,11 +271,17 @@ object MapStyle {
         // Rawdas are mostly named, not tagged; match them by name too.
         val isRawda = arr("any", arr("==", arr("get", "kind"), "rawda"),
             arr("==", arr("slice", arr("coalesce", arr("get", "name_ar"), arr("get", "name"), ""), 0, 4), "روضة"))
-        val filter: JsonElement? = when (category) {
+        val byCategory: JsonElement? = when (category) {
             null -> null
             PlaceCategory.RAWDAS -> isRawda
             PlaceCategory.OTHER -> null
             else -> arr("in", arr("get", "kind"), arr("literal", JsonArray(CATEGORY_KINDS.getValue(category).map(::s))))
+        }
+        // On the Arabic map, gazetteer names that exist only in Latin letters are left out:
+        // a transliteration is no help to the reader, and the point stays searchable.
+        val arabicOnly = if (approximate && lang == Language.AR) arr("has", "name_ar") else null
+        val filter: JsonElement? = listOfNotNull(byCategory, arabicOnly).let { f ->
+            when (f.size) { 0 -> null; 1 -> f[0]; else -> arr("all", *f.toTypedArray()) }
         }
         return listOf(
             layer("$prefix-dot-$region", "circle", src, sourceLayer, filter = filter, minzoom = if (approximate) 10 else 8, paint = mapOf(

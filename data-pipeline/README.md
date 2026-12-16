@@ -6,7 +6,7 @@ Builds the offline map packs for the desert navigation app, every month, with no
 | --- | --- | --- | --- |
 | `base.pmtiles` – roads, tracks, wadis, labels | OpenStreetMap via Planetiler | ODbL | No |
 | `places_osm.pmtiles` – wells, wadis, peaks, dunes, camps | OpenStreetMap | ODbL | No |
-| `places_geonames.pmtiles` – gazetteer names (kept as a separate layer from OSM) | GeoNames, plus Arabic names from NGA GNS | CC BY 4.0; GNS has no restrictions | No |
+| `places_geonames.pmtiles` – gazetteer names (kept as a separate layer from OSM) | GeoNames, with Arabic names from Wikidata and NGA GNS | CC BY 4.0; Wikidata CC0; GNS has no restrictions | No |
 | `contours.pmtiles`, `hillshade.pmtiles` | Copernicus DEM GLO-30 or GLO-90 | Copernicus DEM licence | No |
 | `imagery.pmtiles` (only when `"imagery": true`) | Sentinel-2 L2A, least-cloudy scene per tile | Copernicus Sentinel data terms | Yes |
 
@@ -21,6 +21,8 @@ The workflow is `.github/workflows/build-packs.yml` at the repo root. It runs on
 It publishes everything as GitHub pre-release assets, with no storage account needed:
 - `packs-<YYYY.MM>`: `<region>--<pack>.pmtiles` and the place-index GeoJSON files
 - `catalog`: `catalog.json`, which the apps read from `https://github.com/GhiathMutlak/badiya/releases/download/catalog/catalog.json`, and `overview.pmtiles`, which the app builds fetch
+
+OSM extracts come from Geofabrik; when Geofabrik refuses the runner, `pipeline.fetch_osm` rebuilds them from openstreetmap.fr country files (GCC = six countries merged with osmium).
 
 A run with a region list (for example `sa-c jo`) builds only those; add `overview` to the list to rebuild the overview map. The publish job keeps every region (and the overview) that was not rebuilt.
 
@@ -38,7 +40,8 @@ An optional `dem` block picks the terrain source (`glo30` or `glo90`), contour i
 
 - OSM: wells, wadis, peaks, dunes, camps and localities with `name:ar` or an Arabic `name` (`pipeline.osm_desert`).
 - GeoNames: wadis, wells, hills, villages, meadows and ruins with their Arabic alternate names (`pipeline.geonames_places`).
-- NGA GEOnet Names Server: Arabic-script names only (`pipeline.gns`). They fill GeoNames features that lack an Arabic name and add new features; matches within about 2 km are not duplicated. The GNS country file is found automatically (or set `GNS_URL`); if it cannot be fetched the step is skipped and the run summary says so.
+- Wikidata (CC0): fills GeoNames features that lack an Arabic name with the Arabic label of the Wikidata item that carries the same GeoNames ID (`pipeline.wikidata_names`). Exact matches only.
+- NGA GEOnet Names Server: Arabic-script names only (`pipeline.gns`). NGA's server resets connections from GitHub runners, so the step first looks for a copy on a release of this repository tagged `gns-data` (files named by FIPS code: `sa.zip`, `ae.zip`, `ba.zip`, `qa.zip`, `mu.zip`, `jo.zip`), or at `GNS_URL_TEMPLATE`. They fill GeoNames features that lack an Arabic name and add new features; matches within about 2 km are not duplicated. The GNS country file is found automatically (or set `GNS_URL`); if it cannot be fetched the step is skipped and the run summary says so.
 
 ## Run it locally
 

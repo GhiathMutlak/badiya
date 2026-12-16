@@ -44,4 +44,11 @@ class MapStyleTest {
         assertEquals(5, ring.size)
         assertEquals("50.3", ring[0].jsonArray[0].jsonPrimitive.content)   // [lon, lat]
     }
+
+    @Test fun arabicMapShowsOnlyArabicGazetteerNames() {
+        fun gazetteerFilter(lang: Language) = Json.parseToJsonElement(MapStyle.build(listOf(pack(PackKind.GAZETTEER)), MapLayers(), lang, null))
+            .jsonObject["layers"]!!.jsonArray.map { it.jsonObject }.first { it["id"]!!.jsonPrimitive.content == "gazetteer-label-riyadh-east" }["filter"]
+        assertEquals("""["has","name_ar"]""", gazetteerFilter(Language.AR).toString())
+        assertEquals(null, gazetteerFilter(Language.EN))
+    }
 }

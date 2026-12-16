@@ -55,6 +55,8 @@ A log of decisions taken, newest first within each area. Add a row whenever a ch
 | D8 | **Saudi Arabia is five regions** made of whole provinces: north (Tabuk, Al Jawf, Northern Borders, Hail), centre (Riyadh, Qassim), east (Eastern Province), west (Makkah, Madinah), south (Asir, Al Bahah, Jazan, Najran). Outlines are cut from OSM boundaries (`admin_areas` in `regions.json`); terrain is cut to the outline. The catalog groups regions by `country` | 1.17 GB as one download was too much for mobile data; idea from the competitor recording, approved by Ghiath 2026-12-17 | 2026-12-17 |
 | D9 | **Overview map** (zoom 0–8, Gulf and Levant, OSM only) is built by the pipeline and **bundled in both apps**; region packs draw from zoom 9 | The map is never empty before a download, as in the competitor; approved 2026-12-17 | 2026-12-17 |
 | D10 | **Online preview** streams uninstalled regions' base, landmark and gazetteer packs with `pmtiles://https` from the catalog URLs; labelled on the map, can be turned off, never cached | Shows names and detail before download without a tile server; safety rule: nothing streamed looks offline-ready | 2026-12-17 |
+| D12 | **Wikidata Arabic labels** (CC0) fill GeoNames features without an Arabic name, matched exactly by GeoNames ID (P1566) | GNS is unreachable from GitHub runners (connection reset); Wikidata is open and exact | 2026-12-17 |
+| D13 | OSM extracts fall back to **openstreetmap.fr** country files when Geofabrik refuses the runner | Geofabrik refused GitHub runners for over an hour on 2026-12-16 | 2026-12-17 |
 | D11 | **NGA GNS Arabic names** join the gazetteer pack (with GeoNames, never with OSM): they fill missing Arabic names and add new ones; Latin-only names are not used. GNS has no licence restrictions; the catalog carries NGA's citation | The richest free source of Arabic desert names; we do not copy the competitor's database (D3) | 2026-12-17 |
 
 ## Design
@@ -71,6 +73,7 @@ A log of decisions taken, newest first within each area. Add a row whenever a ch
 - [ ] Legal route for store payments (blocks Pro, not the MVP)
 - [x] ~~First field-test region~~ — regions are countries and Saudi parts (D6, D8)
 - [ ] Hosting: the online preview reads packs straight from GitHub release assets; move to object storage behind a CDN if traffic grows
+- [ ] NGA GNS files: NGA resets connections from GitHub runners. Download the country files once from a normal connection and attach them to a `gns-data` release (see `data-pipeline/README.md`), or drop GNS
 - [ ] A local expert to review the anwa', seasons and durur tables
 - [ ] First partner club for verified tracks, with a written licence
 - [ ] Free trial length (B4)
