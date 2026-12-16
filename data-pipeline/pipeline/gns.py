@@ -122,7 +122,7 @@ def features_from_rows(rows, inside) -> list[dict]:
             continue
         out.append({"type": "Feature", "geometry": {"type": "Point", "coordinates": [f["lon"], f["lat"]]},
                     "properties": {"kind": f["kind"], "name": f["ar"], "name_ar": f["ar"], "name_en": f["ro"],
-                                   "source": "gns", "source_id": ufi, "approximate": True}})
+                                   "source": "gns", "source_id": f"gns:{ufi}", "approximate": True}})
     return out
 
 

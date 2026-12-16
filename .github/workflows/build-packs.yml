@@ -67,13 +67,16 @@ jobs:
         with:
           path: osm
           key: osm-${{ steps.month.outputs.month }}-${{ needs.plan.outputs.extracts }} ${{ needs.plan.outputs.overview_extracts }}
+          # A partial hit (e.g. last run's extracts) still saves downloads; files older than a month are refreshed below.
+          restore-keys: osm-${{ steps.month.outputs.month }}-
       - name: Download extracts
         run: |
           mkdir -p osm
           for e in ${{ needs.plan.outputs.extracts }} ${{ needs.plan.outputs.overview_extracts }}; do
             f="osm/$(echo "$e" | tr / _).osm.pbf"
             [ -s "$f" ] && { echo "cached: $f"; continue; }
-            curl -fL --retry 10 --retry-all-errors --retry-delay 60 --connect-timeout 30 \
+            # Geofabrik sometimes refuses CI runners for a while: keep trying for up to ~40 minutes.
+            curl -fL --retry 25 --retry-all-errors --retry-delay 90 --connect-timeout 30 \
               -o "$f" "https://download.geofabrik.de/$e-latest.osm.pbf"
           done
           ls -la osm
@@ -247,8 +250,9 @@ jobs:
 
   publish:
     needs: [plan, build, overview]
-    # Publish whatever built, even if some countries failed.
-    if: ${{ !cancelled() && needs.plan.result == 'success' }}
+    # Publish whatever built, even if some countries failed, but not when nothing ran
+    # (for example the OSM download failed): that would only drop regions from the catalog.
+    if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.build.result == 'success' || needs.build.result == 'failure' || needs.overview.result == 'success') }}
     runs-on: ubuntu-latest
     defaults:
       run:

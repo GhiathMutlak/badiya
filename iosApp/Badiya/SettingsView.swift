@@ -29,11 +29,18 @@ struct PacksView: View {
                     Button(L("try_again")) { _ = sdk.refreshCatalog() }.buttonStyle(BigButtonStyle(kind: .outline))
                 }.listRowBackground(Palette.night)
             }
-            ForEach(regions, id: \.id) { r in
+            ForEach(Array(regions.enumerated()), id: \.element.id) { i, r in
+                // Parts of a split country sit under the country's name (PCK-01).
+                if !r.countryName.isEmpty && (i == 0 || regions[i - 1].countryId != r.countryId) {
+                    Text(r.countryName).font(Typeface.label).foregroundStyle(Palette.sand)
+                        .listRowBackground(Palette.night).listRowSeparator(.hidden)
+                }
                 VStack(alignment: .leading, spacing: 10) {
                     HStack {
                         VStack(alignment: .leading) {
                             Text(r.name).font(Typeface.name)
+                            if !r.areas.isEmpty { Text(r.areas).font(Typeface.label).foregroundStyle(Palette.ash) }
+                            if r.here { Text(L("you_are_here")).font(Typeface.label).foregroundStyle(Palette.sand) }
                             Text(ByteCountFormatter.string(fromByteCount: r.totalBytes, countStyle: .file)).font(Typeface.label).foregroundStyle(Palette.ash)
                         }
                         Spacer()
@@ -71,11 +78,6 @@ struct PacksView: View {
             regionsLive.start { sdk.watchRegions(onEach: $0) }
             attributionsLive.start { sdk.watchAttributions(onEach: $0) }
         }
-    }
-
-    private func freeBytes() -> Int64 {
-        let values = try? URL(fileURLWithPath: NSHomeDirectory()).resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
-        return values?.volumeAvailableCapacityForImportantUsage ?? 0
     }
 }
 

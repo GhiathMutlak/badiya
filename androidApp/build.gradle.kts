@@ -1,3 +1,6 @@
+import java.net.HttpURLConnection
+import java.net.URI
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.compose.compiler)
@@ -90,4 +93,46 @@ dependencies {
     testImplementation(libs.androidx.junit)
     testImplementation(libs.compose.ui.test.junit4)
     debugImplementation(libs.compose.ui.test.manifest)
+}
+
+/**
+ * The overview map (zoom 0-8, the whole Gulf and Levant) ships inside the APK so the map is
+ * never empty. The pack pipeline publishes it next to catalog.json; this task fetches it once.
+ * Without a connection, or before the first publish, the APK is built without it and the map
+ * shows region packs only. Override with -Pbadiya.overviewUrl=... (an empty value skips it).
+ */
+abstract class FetchOverviewMap : DefaultTask() {
+    @get:Input abstract val url: Property<String>
+    @get:OutputDirectory abstract val outputDir: DirectoryProperty
+
+    @TaskAction fun fetch() {
+        val dir = outputDir.get().asFile.apply { mkdirs() }
+        val target = File(dir, "overview.pmtiles")
+        if (url.get().isBlank()) { target.delete(); return }
+        val tmp = File(dir, "overview.part")
+        try {
+            val conn = URI(url.get()).toURL().openConnection() as HttpURLConnection
+            conn.connectTimeout = 30_000; conn.readTimeout = 120_000; conn.instanceFollowRedirects = true
+            if (conn.responseCode != 200) { logger.warn("Overview map not available (${conn.responseCode}); building without it."); return }
+            conn.inputStream.use { input -> tmp.outputStream().use { input.copyTo(it, 1 shl 16) } }
+            check(tmp.length() > 1024) { "overview map download is too small" }
+            tmp.renameTo(target)
+            logger.lifecycle("Overview map: ${target.length() / 1_000_000} MB")
+        } catch (e: Exception) {
+            tmp.delete()
+            logger.warn("Overview map not downloaded (${e.message}); building without it.")
+        }
+    }
+}
+
+val fetchOverviewMap = tasks.register<FetchOverviewMap>("fetchOverviewMap") {
+    url.set(providers.gradleProperty("badiya.overviewUrl")
+        .orElse("https://github.com/GhiathMutlak/badiya/releases/download/catalog/overview.pmtiles"))
+    outputDir.set(layout.buildDirectory.dir("generated/overview"))
+}
+
+androidComponents {
+    onVariants { variant ->
+        variant.sources.assets?.addGeneratedSourceDirectory(fetchOverviewMap, FetchOverviewMap::outputDir)
+    }
 }

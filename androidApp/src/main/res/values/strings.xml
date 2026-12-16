@@ -209,6 +209,12 @@
     <string name="update">Update</string>
     <string name="downloading_maps">Downloading maps</string>
     <string name="attributions">Data sources</string>
+    <string name="map_offer_offline">This area\'s detail isn\'t on your phone yet.</string>
+    <string name="map_offer_preview">You\'re seeing it online. It won\'t show without a connection until you download it.</string>
+    <string name="online_preview">Online preview</string>
+    <string name="download_size">Download (%1$s)</string>
+    <string name="layer_online_preview">Preview regions not downloaded</string>
+    <string name="layer_online_preview_note">Only when online. Uses data and isn\'t saved for offline use.</string>
     <string name="catalog_version">Data version %1$s</string>
     <string name="language">Language</string>
     <string name="follow_device">Device language</string>

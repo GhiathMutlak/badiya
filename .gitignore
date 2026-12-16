@@ -15,3 +15,5 @@ data-pipeline/.venv/
 __pycache__/
 *.keystore
 *.jks
+iosApp/Badiya/Overview/*.pmtiles
+iosApp/Badiya/Overview/*.part

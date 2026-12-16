@@ -205,9 +205,9 @@ def test_gns_rows_keep_arabic_names_only():
     ]
     feats = gns.features_from_rows(rows, lambda lon, lat: True)
     by_id = {f["properties"]["source_id"]: f["properties"] for f in feats}
-    assert set(by_id) == {"1", "4"}                          # no Latin-only, retired or unused kinds
-    assert by_id["1"]["name_ar"] == "وادي حنيفة" and by_id["1"]["name_en"] == "Wadi Hanifah"
-    assert by_id["4"]["kind"] == "wadi" and by_id["1"]["source"] == "gns" and by_id["1"]["approximate"]
+    assert set(by_id) == {"gns:1", "gns:4"}                  # no Latin-only, retired or unused kinds
+    assert by_id["gns:1"]["name_ar"] == "وادي حنيفة" and by_id["gns:1"]["name_en"] == "Wadi Hanifah"
+    assert by_id["gns:4"]["kind"] == "wadi" and by_id["gns:1"]["source"] == "gns" and by_id["gns:1"]["approximate"]
 
 
 def test_gns_read_rows_by_header():

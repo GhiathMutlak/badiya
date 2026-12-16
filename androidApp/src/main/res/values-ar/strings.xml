@@ -209,6 +209,12 @@
     <string name="update">حدّث</string>
     <string name="downloading_maps">تنزيل الخرائط</string>
     <string name="attributions">مصادر البيانات</string>
+    <string name="map_offer_offline">تفاصيل هذه المنطقة ليست على جهازك بعد.</string>
+    <string name="map_offer_preview">تراها الآن عبر الإنترنت، ولن تظهر دون اتصال حتى تنزّلها.</string>
+    <string name="online_preview">معاينة عبر الإنترنت</string>
+    <string name="download_size">نزّل (%1$s)</string>
+    <string name="layer_online_preview">معاينة المناطق غير المنزّلة</string>
+    <string name="layer_online_preview_note">عند الاتصال فقط. تستهلك البيانات ولا تُحفظ دون اتصال.</string>
     <string name="catalog_version">إصدار البيانات %1$s</string>
     <string name="language">اللغة</string>
     <string name="follow_device">لغة الجهاز</string>

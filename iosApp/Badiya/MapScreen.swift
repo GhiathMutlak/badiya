@@ -1,12 +1,15 @@
 import SwiftUI
 import MapLibre
+import Network
 import BadiyaKit
 
 struct MapTap: Equatable { var lat: Double; var lon: Double; var name: String; var kind: String?; var placeId: String? }
 
 /// MapLibre over local PMTiles; no network needed once packs are on the device (MAP-01).
+/// The bundled overview map draws below zoom 9; regions not on the device can be previewed online.
 struct BadiyaMapView: UIViewRepresentable {
     let styleJSON: String
+    var regionsGeoJSON: String = ""
     var navLine: [CLLocationCoordinate2D] = []
     var track: [CLLocationCoordinate2D] = []
     var focus: CLLocationCoordinate2D?
@@ -22,7 +25,8 @@ struct BadiyaMapView: UIViewRepresentable {
         map.attributionButton.isHidden = true
         map.showsUserLocation = true
         map.tintColor = UIColor(Palette.turquoise)
-        map.setCenter(CLLocationCoordinate2D(latitude: 24.7136, longitude: 46.6753), zoomLevel: 10, animated: false)
+        // The whole Gulf on the overview map until the user moves or asks for their location.
+        map.setCenter(CLLocationCoordinate2D(latitude: 24.0, longitude: 48.0), zoomLevel: 4.5, animated: false)
         map.addGestureRecognizer(UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.tapped(_:))))
         return map
     }
@@ -48,10 +52,21 @@ struct BadiyaMapView: UIViewRepresentable {
         var lastFocus: CLLocationCoordinate2D?
         init(_ p: BadiyaMapView) { parent = p }
 
-        func mapView(_ mapView: MLNMapView, didFinishLoading style: MLNStyle) { applyShapes(mapView) }
+        func mapView(_ mapView: MLNMapView, didFinishLoading style: MLNStyle) { applyShapes(mapView); reportCamera(mapView) }
+
+        func mapView(_ mapView: MLNMapView, regionDidChangeAnimated animated: Bool) { reportCamera(mapView) }
+
+        /// The shared offer logic needs the map centre and zoom (MapRegions.offer).
+        private func reportCamera(_ map: MLNMapView) {
+            sdk.setCamera(lat: map.centerCoordinate.latitude, lon: map.centerCoordinate.longitude, zoom: map.zoomLevel)
+        }
 
         func applyShapes(_ map: MLNMapView) {
             guard let style = map.style else { return }
+            if let regions = style.source(withIdentifier: "regions") as? MLNShapeSource, !parent.regionsGeoJSON.isEmpty,
+               let data = parent.regionsGeoJSON.data(using: .utf8) {
+                regions.shape = try? MLNShape(data: data, encoding: String.Encoding.utf8.rawValue)
+            }
             if let nav = style.source(withIdentifier: "nav") as? MLNShapeSource {
                 var c = parent.navLine
                 nav.shape = c.count >= 2 ? MLNPolylineFeature(coordinates: &c, count: UInt(c.count)) : nil
@@ -86,21 +101,88 @@ final class MapModel: ObservableObject {
     @Published var hillshade = true
     @Published var contours = true
     @Published var imagery = false { didSet { restyle() } }
+    @Published var onlinePreview = true { didSet { restyle() } }
+    @Published var offer: OfferUi?
+    @Published var regionsGeoJSON = ""
+    let hasOverview: Bool
     private var styleWatch: Watch?
     private var mapWatch: Watch?
+    private var offerWatch: Watch?
+    private var regionsWatch: Watch?
+    private let monitor = NWPathMonitor()
     let glyphs = Bundle.main.bundlePath + "/Glyphs"
 
     init() {
+        // The overview map ships in the bundle when the build could fetch it (see project.yml).
+        let overview = Bundle.main.path(forResource: "overview", ofType: "pmtiles", inDirectory: "Overview")
+        hasOverview = overview != nil
+        sdk.setOverviewPath(path: overview)
+        monitor.pathUpdateHandler = { path in
+            let on = path.status == .satisfied
+            DispatchQueue.main.async { sdk.setOnline(on: on) }
+        }
+        monitor.start(queue: DispatchQueue(label: "badiya.network"))
         restyle()
         mapWatch = sdk.watchHasMap { v in MainActor.assumeIsolated { self.hasMap = v.on } }
+        offerWatch = sdk.watchOffer { v in MainActor.assumeIsolated { self.offer = v.offer } }
+        regionsWatch = sdk.watchRegionsGeoJson { v in MainActor.assumeIsolated { self.regionsGeoJSON = v } }
     }
+
+    deinit { monitor.cancel() }
 
     func restyle() {
         styleWatch?.cancel()
-        styleWatch = sdk.watchMapStyle(hillshade: hillshade, contours: contours, imagery: imagery, glyphsDir: glyphs) { v in
+        styleWatch = sdk.watchMapStyle(hillshade: hillshade, contours: contours, imagery: imagery, onlinePreview: onlinePreview, glyphsDir: glyphs) { v in
             MainActor.assumeIsolated { self.style = v }
         }
     }
+}
+
+/// The region under the map centre is not on the device: offer it, or show its download (MAP-01, PCK-05).
+struct OfferCard: View {
+    let offer: OfferUi
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(offer.name).font(Typeface.name)
+                    if !offer.areas.isEmpty { Text(offer.areas).font(Typeface.label).foregroundStyle(Palette.ash) }
+                }
+                Spacer()
+                Button { sdk.dismissOffer(regionId: offer.regionId) } label: { Image(systemName: "xmark").frame(width: 44, height: 44) }
+                    .foregroundStyle(Palette.ash).accessibilityLabel(L("close"))
+            }
+            if offer.previewOnline {
+                Text(L("online_preview")).font(Typeface.label).foregroundStyle(Palette.sand)
+                    .padding(.horizontal, 10).padding(.vertical, 4)
+                    .background(RoundedRectangle(cornerRadius: 10).fill(Palette.sand.opacity(0.16)))
+            }
+            Text(L(offer.previewOnline ? "map_offer_preview" : "map_offer_offline")).font(Typeface.body).foregroundStyle(Palette.ashLight)
+            if offer.downloading {
+                ProgressLine(value: offer.fraction, color: Palette.turquoise)
+                HStack {
+                    Text(L("downloading_progress", size(offer.doneBytes), size(offer.totalBytes))).font(Typeface.caption).foregroundStyle(Palette.ash)
+                    Spacer()
+                    Button(L("pause")) { _ = sdk.pauseRegion(regionId: offer.regionId) }.buttonStyle(BigButtonStyle(kind: .outline, height: 44))
+                }
+            } else {
+                Button { _ = sdk.downloadNearestOr(regionId: offer.regionId, freeBytes: freeBytes()) } label: {
+                    Label(L("download_size", size(offer.remainingBytes)), systemImage: "arrow.down.circle")
+                }.buttonStyle(BigButtonStyle())
+            }
+        }
+        .padding(.leading, 20).padding(.trailing, 12).padding(.top, 14).padding(.bottom, 18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28).fill(Palette.night).ignoresSafeArea(edges: .bottom))
+    }
+
+    private func size(_ bytes: Int64) -> String { ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file) }
+}
+
+func freeBytes() -> Int64 {
+    let values = try? URL(fileURLWithPath: NSHomeDirectory()).resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
+    return values?.volumeAvailableCapacityForImportantUsage ?? 0
 }
 
 struct MapScreen: View {
@@ -114,7 +196,7 @@ struct MapScreen: View {
     var body: some View {
         ZStack(alignment: .bottom) {
             if !map.style.isEmpty {
-                BadiyaMapView(styleJSON: map.style,
+                BadiyaMapView(styleJSON: map.style, regionsGeoJSON: map.regionsGeoJSON,
                               navLine: selection.flatMap { s in model.location.map { [CLLocationCoordinate2D(latitude: $0.lat, longitude: $0.lon),
                                                                                        CLLocationCoordinate2D(latitude: s.lat, longitude: s.lon)] } } ?? [],
                               focus: focus, onTap: { selection = $0 })
@@ -130,6 +212,7 @@ struct MapScreen: View {
                             Toggle(L("layer_hillshade"), isOn: Binding(get: { map.hillshade }, set: { map.hillshade = $0; map.restyle() }))
                             Toggle(L("layer_contours"), isOn: Binding(get: { map.contours }, set: { map.contours = $0; map.restyle() }))
                             Toggle(L("layer_imagery"), isOn: $map.imagery)
+                            Toggle(L("layer_online_preview"), isOn: $map.onlinePreview)
                             NavigationLink(L("manage_map_packs"), value: Route.packs)
                         } label: { Image(systemName: "square.3.layers.3d").foregroundStyle(Palette.star).frame(width: 44, height: 44) }
                             .accessibilityLabel(L("map_layers"))
@@ -157,7 +240,9 @@ struct MapScreen: View {
             }
             .padding(.horizontal, 12).padding(.top, 8).padding(.bottom, 16)
 
-            if !map.hasMap && selection == nil {
+            if let offer = map.offer, selection == nil {
+                OfferCard(offer: offer)
+            } else if !map.hasMap && !map.hasOverview && selection == nil {
                 VStack(alignment: .leading, spacing: 10) {
                     Text(L("no_map_title")).font(Typeface.name)
                     Text(L("no_map_body")).font(Typeface.body).foregroundStyle(Palette.ashLight)

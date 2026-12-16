@@ -14,11 +14,23 @@ targets:
     platform: iOS
     sources:
       - path: Badiya
-        excludes: ["Glyphs/**"]
+        excludes: ["Glyphs/**", "Overview/**"]
       - path: Badiya/Glyphs
         type: folder
         buildPhase: resources
+      # The overview map (fetched by the script below), copied as a folder so a build without it still works.
+      - path: Badiya/Overview
+        type: folder
+        buildPhase: resources
     preBuildScripts:
+      - name: Fetch the overview map
+        basedOnDependencyAnalysis: false
+        script: |
+          OUT="$SRCROOT/Badiya/Overview/overview.pmtiles"
+          if [ ! -s "$OUT" ] && [ -z "$SKIP_OVERVIEW" ]; then
+            curl -fsSL --retry 3 -o "$OUT.part" "${OVERVIEW_URL:-https://github.com/GhiathMutlak/badiya/releases/download/catalog/overview.pmtiles}" \
+              && mv "$OUT.part" "$OUT" || { rm -f "$OUT.part"; echo "warning: overview map not fetched; building without it"; }
+          fi
       - name: Build BadiyaKit
         basedOnDependencyAnalysis: false
         script: |

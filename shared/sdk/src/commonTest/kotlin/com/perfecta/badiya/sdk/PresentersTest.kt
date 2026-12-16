@@ -48,4 +48,27 @@ class PresentersTest {
         assertTrue(c.hasSwap)
         assertEquals("24.90333, 46.92500", c.formats.first().value)
     }
+
+    @Test fun regionsGroupedByCountryWithPartsNamed() {
+        fun pk(r: String) = com.perfecta.badiya.domain.packs.PackInfo("$r/base", r, com.perfecta.badiya.domain.packs.PackKind.BASE,
+            false, "ODbL-1.0", "OSM", "https://h/$r", 100, "a".repeat(64))
+        val regions = listOf(
+            com.perfecta.badiya.domain.packs.RegionInfo("sa-c", "وسط السعودية", "Central", listOf(41.0, 18.0, 51.0, 29.0), listOf(pk("sa-c")),
+                country = "sa", countryNameAr = "السعودية", countryNameEn = "Saudi Arabia", areasAr = "الرياض، القصيم"),
+            com.perfecta.badiya.domain.packs.RegionInfo("bh", "البحرين", "Bahrain", listOf(50.3, 25.5, 50.9, 26.4), listOf(pk("bh"))),
+            com.perfecta.badiya.domain.packs.RegionInfo("sa-e", "شرق السعودية", "East", listOf(44.0, 17.0, 55.7, 28.6), listOf(pk("sa-e")),
+                country = "sa", countryNameAr = "السعودية", countryNameEn = "Saudi Arabia"),
+        )
+        val ui = ar.regions(regions, emptyList(), false, GeoPoint(24.71, 46.68))
+        assertEquals(listOf("sa-c", "sa-e", "bh"), ui.map { it.id })            // my country first, its parts together
+        assertEquals("السعودية", ui[0].countryName)
+        assertEquals("", ui[2].countryName)                                    // a one-region country needs no header
+        assertEquals("الرياض، القصيم", ui[0].areas)
+        assertTrue(ui[0].here)
+        val offer = com.perfecta.badiya.domain.packs.MapRegions.offer(regions, emptyList(), GeoPoint(24.71, 46.68), 10.0, false, true)!!
+        val o = ar.offer(offer)
+        assertEquals("وسط السعودية", o.name)
+        assertTrue(o.previewOnline)
+        assertEquals(100, o.remainingBytes)
+    }
 }

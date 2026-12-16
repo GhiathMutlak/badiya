@@ -5,6 +5,8 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import androidx.work.Configuration
 import com.perfecta.badiya.android.platform.FusedLocationSource
+import com.perfecta.badiya.android.platform.NetworkMonitor
+import com.perfecta.badiya.android.platform.OverviewMap
 import com.perfecta.badiya.sdk.LocationHub
 import com.perfecta.badiya.android.platform.SensorHeadingSource
 import com.perfecta.badiya.android.platform.WorkManagerPackDownloader
@@ -35,8 +37,8 @@ class BadiyaApp : Application(), Configuration.Provider {
 
     override fun onCreate() {
         super.onCreate()
-        // MapLibre must be initialised before any MapView is created. Maps come only from local
-        // PMTiles packs, so no tile server or API key is configured.
+        // MapLibre must be initialised before any MapView is created. Maps come from local PMTiles
+        // files, or from the pack catalog for an online preview; no tile server or API key is used.
         MapLibre.getInstance(this)
         createChannels()
         val config = AppConfig(
@@ -56,6 +58,8 @@ class BadiyaApp : Application(), Configuration.Provider {
                     single<PackDownloader> { WorkManagerPackDownloader(this@BadiyaApp) }
                     single { LocationHub(get(), get(), appScope) }
                     single { RecordingController(this@BadiyaApp, get(), get(), appScope) }
+                    single { OverviewMap(this@BadiyaApp, appScope) }
+                    single { NetworkMonitor(this@BadiyaApp) }
                 },
                 appViewModels,
             )

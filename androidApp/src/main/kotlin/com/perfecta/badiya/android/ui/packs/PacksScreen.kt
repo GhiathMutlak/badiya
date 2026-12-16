@@ -50,7 +50,7 @@ import com.perfecta.badiya.data.SqlPackRepository
 import com.perfecta.badiya.domain.navigation.Language
 import com.perfecta.badiya.domain.packs.InstalledPack
 import com.perfecta.badiya.domain.packs.PackKind
-import com.perfecta.badiya.domain.packs.PackPlanner
+import com.perfecta.badiya.domain.packs.MapRegions
 import com.perfecta.badiya.domain.packs.PackStatus
 import com.perfecta.badiya.domain.packs.RegionInfo
 import com.perfecta.badiya.domain.settings.FeatureFlags
@@ -111,8 +111,8 @@ fun PacksScreen(onBack: () -> Unit, onOpenMap: () -> Unit = {}, vm: PacksViewMod
 
     // Regions downloading while this screen is open; when one finishes, say so (PCK-05).
     val regions = catalog?.regions.orEmpty()
-    val completeIds = regions.filter { regionState(it, byId, vm.proEnabled).complete }.map { it.id }.toSet()
-    val downloadingIds = regions.filter { regionState(it, byId, vm.proEnabled).downloading }.map { it.id }.toSet()
+    val completeIds = regions.filter { MapRegions.progress(it, byId, vm.proEnabled).complete }.map { it.id }.toSet()
+    val downloadingIds = regions.filter { MapRegions.progress(it, byId, vm.proEnabled).downloading }.map { it.id }.toSet()
     var watching by remember { mutableStateOf(emptySet<String>()) }
     var justReady by remember { mutableStateOf<RegionInfo?>(null) }
     LaunchedEffect(completeIds, downloadingIds) {
@@ -153,9 +153,15 @@ fun PacksScreen(onBack: () -> Unit, onOpenMap: () -> Unit = {}, vm: PacksViewMod
                     }
                 }
             } else {
-                val nearest = PackPlanner.nearestRegion(c.regions, here?.point)
-                items(c.regions.sortedByDescending { it == nearest }, key = { it.id }) { r ->
-                    RegionCard(r, r == nearest && here != null, byId, vm.proEnabled, { vm.download(context, r) }, { vm.remove(r) }, vm::cancel, onOpenMap)
+                // Countries, the one you are in first; a split country lists its parts (PCK-01).
+                val mine = here?.point?.let { MapRegions.at(c.regions, it) }
+                MapRegions.byCountry(c.regions, here?.point).forEach { g ->
+                    if (g.regions.size > 1) item(key = "country-${g.country}") {
+                        SectionLabel(if (lang() == Language.AR) g.nameAr else g.nameEn, Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp))
+                    }
+                    items(g.regions.sortedByDescending { it == mine }, key = { it.id }) { r ->
+                        RegionCard(r, r == mine, byId, vm.proEnabled, { vm.download(context, r) }, { vm.remove(r) }, vm::cancel, onOpenMap)
+                    }
                 }
                 val listed = c.regions.map { it.id }.toSet()
                 val orphans = installed.map { it.info.regionId }.distinct().filter { it !in listed }
@@ -184,36 +190,20 @@ fun PacksScreen(onBack: () -> Unit, onOpenMap: () -> Unit = {}, vm: PacksViewMod
     }
 }
 
-private data class RegionState(val complete: Boolean, val downloading: Boolean, val failed: Boolean, val anyReady: Boolean,
-                               val doneBytes: Long, val totalBytes: Long, val wanted: List<com.perfecta.badiya.domain.packs.PackInfo>)
-
-private fun regionState(r: RegionInfo, byId: Map<String, InstalledPack>, proEnabled: Boolean): RegionState {
-    val wanted = r.packs.filter { it.kind != PackKind.UNKNOWN && (!it.pro || proEnabled) }
-    val states = wanted.map { byId[it.id] }
-    val done = states.sumOf { s -> when (s?.status) { PackStatus.READY -> s.info.bytes; PackStatus.DOWNLOADING -> s.downloadedBytes; else -> 0 } }
-    return RegionState(
-        complete = wanted.isNotEmpty() && states.all { it?.status == PackStatus.READY },
-        downloading = states.any { it?.status == PackStatus.DOWNLOADING },
-        failed = states.any { it?.status == PackStatus.FAILED },
-        anyReady = states.any { it?.status == PackStatus.READY },
-        doneBytes = done, totalBytes = wanted.sumOf { it.bytes }, wanted = wanted,
-    )
-}
-
 @Composable
 private fun RegionCard(
     r: RegionInfo, isNearest: Boolean, byId: Map<String, InstalledPack>, proEnabled: Boolean,
     onDownload: () -> Unit, onRemove: () -> Unit, onCancel: (String) -> Unit, onOpenMap: () -> Unit,
 ) {
     val context = LocalContext.current
-    val st = regionState(r, byId, proEnabled)
-    // The catalog lists a different file (SHA-256) than the one on the device: an update.
-    val updateAvailable = st.complete && st.wanted.any { byId[it.id]?.info?.sha256 != it.sha256 }
+    val st = MapRegions.progress(r, byId, proEnabled)
+    val updateAvailable = st.updateAvailable
     Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(if (lang() == Language.AR) r.nameAr else r.nameEn, style = Type.name)
+                    (if (lang() == Language.AR) r.areasAr else r.areasEn)?.let { Text(it, style = Type.label) }
                     Text(Formatter.formatShortFileSize(context, st.totalBytes), style = Type.label)
                     if (isNearest) Text(stringResource(R.string.you_are_here), style = Type.label.copy(color = Badiya.Sand))
                 }

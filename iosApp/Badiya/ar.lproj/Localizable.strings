@@ -207,6 +207,12 @@
 "update" = "حدّث";
 "downloading_maps" = "تنزيل الخرائط";
 "attributions" = "مصادر البيانات";
+"map_offer_offline" = "تفاصيل هذه المنطقة ليست على جهازك بعد.";
+"map_offer_preview" = "تراها الآن عبر الإنترنت، ولن تظهر دون اتصال حتى تنزّلها.";
+"online_preview" = "معاينة عبر الإنترنت";
+"download_size" = "نزّل (%1$@)";
+"layer_online_preview" = "معاينة المناطق غير المنزّلة";
+"layer_online_preview_note" = "عند الاتصال فقط. تستهلك البيانات ولا تُحفظ دون اتصال.";
 "catalog_version" = "إصدار البيانات %1$@";
 "language" = "اللغة";
 "follow_device" = "لغة الجهاز";

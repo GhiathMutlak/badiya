@@ -1,6 +1,8 @@
 package com.perfecta.badiya.data
 
+import com.perfecta.badiya.domain.geo.GeoPoint
 import com.perfecta.badiya.domain.packs.Catalog
+import com.perfecta.badiya.domain.packs.OverviewInfo
 import com.perfecta.badiya.domain.packs.PackInfo
 import com.perfecta.badiya.domain.packs.PackKind
 import com.perfecta.badiya.domain.packs.RegionInfo
@@ -19,7 +21,11 @@ internal data class CatalogDto(
     val version: String,
     @SerialName("generated_at") val generatedAt: String,
     val regions: List<RegionDto>,
+    val overview: OverviewDto? = null,
 )
+
+@Serializable
+internal data class OverviewDto(val url: String, val bytes: Long, val sha256: String)
 
 @Serializable
 internal data class RegionDto(
@@ -28,6 +34,13 @@ internal data class RegionDto(
     @SerialName("name_en") val nameEn: String,
     val bbox: List<Double>,
     val packs: List<PackDto>,
+    val country: String? = null,
+    @SerialName("country_name_ar") val countryNameAr: String? = null,
+    @SerialName("country_name_en") val countryNameEn: String? = null,
+    @SerialName("areas_ar") val areasAr: String? = null,
+    @SerialName("areas_en") val areasEn: String? = null,
+    /** Polygons -> rings -> [lon, lat] */
+    val polygon: List<List<List<List<Double>>>>? = null,
 )
 
 @Serializable
@@ -44,10 +57,20 @@ object CatalogParser {
         require(dto.schema == 1) { "Unsupported catalog schema ${dto.schema}" }
         return Catalog(dto.version, dto.generatedAt, dto.regions.map { r ->
             require(r.bbox.size == 4) { "Region ${r.id} has a bad bbox" }
-            RegionInfo(r.id, r.nameAr, r.nameEn, r.bbox, r.packs.map { p ->
-                PackInfo(p.id, r.id, PackKind.of(p.kind), p.pro, p.license, p.attribution, p.url, p.bytes, p.sha256.lowercase())
-            })
-        })
+            RegionInfo(
+                r.id, r.nameAr, r.nameEn, r.bbox,
+                r.packs.map { p ->
+                    PackInfo(p.id, r.id, PackKind.of(p.kind), p.pro, p.license, p.attribution, p.url, p.bytes, p.sha256.lowercase())
+                },
+                country = r.country ?: r.id,
+                countryNameAr = r.countryNameAr ?: r.nameAr,
+                countryNameEn = r.countryNameEn ?: r.nameEn,
+                areasAr = r.areasAr?.takeIf { it.isNotBlank() },
+                areasEn = r.areasEn?.takeIf { it.isNotBlank() },
+                polygon = r.polygon?.map { rings -> rings.map { ring -> ring.filter { it.size >= 2 }.map { GeoPoint(it[1], it[0]) } } }
+                    ?.filter { rings -> rings.isNotEmpty() && rings[0].size >= 4 }?.takeIf { it.isNotEmpty() },
+            )
+        }, dto.overview?.let { OverviewInfo(it.url, it.bytes, it.sha256.lowercase()) })
     }
 }
 

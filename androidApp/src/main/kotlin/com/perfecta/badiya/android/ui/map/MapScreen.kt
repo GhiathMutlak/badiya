@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -72,7 +73,14 @@ import com.perfecta.badiya.domain.geo.Geo
 import com.perfecta.badiya.domain.geo.GeoPoint
 import com.perfecta.badiya.domain.navigation.Cardinal
 import com.perfecta.badiya.domain.packs.PackKind
-import com.perfecta.badiya.domain.packs.PackRepository
+import com.perfecta.badiya.android.platform.NetworkMonitor
+import com.perfecta.badiya.android.platform.OverviewMap
+import com.perfecta.badiya.data.PackInstaller
+import com.perfecta.badiya.data.SqlPackRepository
+import com.perfecta.badiya.domain.packs.MapOffer
+import com.perfecta.badiya.domain.packs.MapRegions
+import com.perfecta.badiya.domain.packs.RegionInfo
+import com.perfecta.badiya.domain.settings.FeatureFlags
 import com.perfecta.badiya.domain.packs.PackStatus
 import com.perfecta.badiya.domain.places.Place
 import com.perfecta.badiya.domain.places.PlaceCategory
@@ -87,6 +95,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -98,9 +107,13 @@ data class Selection(val point: GeoPoint, val name: String, val kind: PlaceKind?
 class MapViewModel(
     val hub: LocationHub,
     private val places: PlaceRepository,
-    packs: PackRepository,
+    private val packs: SqlPackRepository,
     private val store: SettingsStore,
     val recording: RecordingController,
+    private val installer: PackInstaller,
+    private val flags: FeatureFlags,
+    overview: OverviewMap,
+    network: NetworkMonitor,
 ) : ViewModel() {
     val category = MutableStateFlow<PlaceCategory?>(null)
     val layers = MutableStateFlow(MapLayers())
@@ -115,8 +128,49 @@ class MapViewModel(
     val availableKinds = installed.map { l -> l.filter { it.status == PackStatus.READY }.map { it.info.kind }.toSet() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
 
-    val style: StateFlow<String> = combine(installed, layers, category) { p, l, c -> MapStyle.build(p, l, appLanguage(), c) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MapStyle.build(emptyList(), MapLayers(), appLanguage(), null))
+    val catalog = packs.observeCatalog().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    val online = network.online
+    val overviewPath = overview.path
+
+    /** Catalog packs streamed for regions not on the device, while online and allowed. */
+    private val preview = combine(catalog, installed, layers, online) { c, i, l, on ->
+        if (c == null || !on || !l.onlinePreview) emptyList() else MapRegions.previewPacks(c.regions, i, flags.proEnabled)
+    }.distinctUntilChanged()
+
+    val style: StateFlow<String> = combine(combine(installed, layers, category, ::Triple), overview.path, preview) { (p, l, c), ov, pv ->
+        MapStyle.build(p, l, appLanguage(), c, overview = ov, preview = pv)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MapStyle.build(emptyList(), MapLayers(), appLanguage(), null))
+
+    /** Outlines of the regions on the device, tinted on the overview map. */
+    val regionsGeoJson: StateFlow<String?> = combine(catalog, installed) { c, i ->
+        c?.let { MapStyle.regionsGeoJson(MapRegions.installedRegions(it.regions, i, flags.proEnabled)) }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    private val camera = MutableStateFlow(initialCamera())
+    private val dismissed = MutableStateFlow(emptySet<String>())
+
+    /** The region under the map centre whose map is not on the device (MAP-01, PCK-01). */
+    val offer: StateFlow<MapOffer?> = combine(combine(catalog, installed, ::Pair), camera, online, dismissed) { (c, i), cam, on, d ->
+        if (c == null || cam == null) null
+        else MapRegions.offer(c.regions, i, cam.center, cam.zoom, flags.proEnabled, on && layers.value.onlinePreview, d)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    val notice = MutableStateFlow<Int?>(null)
+
+    init { viewModelScope.launch { if (catalog.value == null) packs.refreshCatalog() } }
+
+    fun dismissOffer(regionId: String) { dismissed.value += regionId }
+
+    fun download(context: android.content.Context, region: RegionInfo) = viewModelScope.launch {
+        val version = (catalog.value ?: packs.refreshCatalog().getOrNull())?.version ?: return@launch
+        val free = android.os.StatFs(context.filesDir.path).availableBytes
+        val plan = installer.download(region, version, free, flags.proEnabled)
+        notice.value = if (plan.fits) null else R.string.not_enough_space
+    }
+
+    fun pause(region: RegionInfo) = viewModelScope.launch {
+        val byId = installed.value.associateBy { it.info.id }
+        region.packs.filter { byId[it.id]?.status == PackStatus.DOWNLOADING }.forEach { installer.cancel(it.id) }
+    }
 
     val allPlaces = places.observeAll().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     val userPlaces = allPlaces.map { l -> l.filter { it.source == PlaceSource.USER } }
@@ -127,10 +181,14 @@ class MapViewModel(
         else SearchResults(parser.parse(q)?.let { it.swapSuggestion ?: it.point }, PlaceQueries.search(all, q, f?.point, limit = 30))
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SearchResults(null, emptyList()))
 
-    val initialCamera: CameraState? = store.getString(CAMERA)?.split(',')?.mapNotNull { it.toDoubleOrNull() }
+    private fun initialCamera(): CameraState? = store.getString(CAMERA)?.split(',')?.mapNotNull { it.toDoubleOrNull() }
         ?.takeIf { it.size == 4 }?.let { CameraState(GeoPoint(it[0], it[1]), it[2], it[3]) }
+    val initialCamera: CameraState? = initialCamera()
 
-    fun saveCamera(c: CameraState) = store.putString(CAMERA, "${c.center.lat},${c.center.lon},${c.zoom},${c.bearing}")
+    fun saveCamera(c: CameraState) {
+        camera.value = c
+        store.putString(CAMERA, "${c.center.lat},${c.center.lon},${c.zoom},${c.bearing}")
+    }
 
     fun select(tap: MapTap?) {
         if (tap == null) { selection.value = null; return }
@@ -138,7 +196,7 @@ class MapViewModel(
             val p = tap.placeId?.let { places.get(it) }
             selection.value = if (p != null) Selection(p.point, p.name, p.kind, p, null)
             else Selection(tap.point, tap.name ?: "", PlaceIndexParser.refineByName(PlaceIndexParser.kindOf(tap.kind), tap.name ?: ""), null,
-                if (tap.source == "geonames") "GeoNames" else "OpenStreetMap")
+                when (tap.source) { "geonames" -> "GeoNames"; "gns" -> "NGA GNS"; else -> "OpenStreetMap" })
         }
     }
 
@@ -169,6 +227,10 @@ fun MapScreen(nav: NavController, focus: GeoPoint?, vm: MapViewModel = koinViewM
     val userPlaces by vm.userPlaces.collectAsStateWithLifecycle()
     val hasMap by vm.hasMap.collectAsStateWithLifecycle()
     val rec by vm.recording.state.collectAsStateWithLifecycle()
+    val offer by vm.offer.collectAsStateWithLifecycle()
+    val overviewPath by vm.overviewPath.collectAsStateWithLifecycle()
+    val regionsGeoJson by vm.regionsGeoJson.collectAsStateWithLifecycle()
+    val notice by vm.notice.collectAsStateWithLifecycle()
     var searching by rememberSaveable { mutableStateOf(false) }
     var showLayers by remember { mutableStateOf(false) }
     val context = LocalContext.current
@@ -178,7 +240,7 @@ fun MapScreen(nav: NavController, focus: GeoPoint?, vm: MapViewModel = koinViewM
 
     Box(Modifier.fillMaxSize().background(Badiya.Land)) {
         BadiyaMap(
-            styleJson = style, me = fix, modifier = Modifier.fillMaxSize(), userPlaces = userPlaces,
+            styleJson = style, me = fix, modifier = Modifier.fillMaxSize(), userPlaces = userPlaces, regionsGeoJson = regionsGeoJson,
             navLine = selection?.let { s -> fix?.point?.let { it to s.point } },
             initialCamera = vm.initialCamera, commands = vm.commands,
             onTap = vm::select, onLongPress = { vm.selectPoint(it, "") }, onCamera = vm::saveCamera,
@@ -233,12 +295,56 @@ fun MapScreen(nav: NavController, focus: GeoPoint?, vm: MapViewModel = koinViewM
                         tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(22.dp))
                 }
             }
-            if (hasMap == false && selection == null) NoMapCard { nav.navigate(Routes.PACKS) }
+            val o = offer
+            if (o != null && selection == null) OfferCard(o, notice, { vm.download(context, o.region) }, { vm.pause(o.region) },
+                { vm.dismissOffer(o.region.id) })
+            else if (hasMap == false && overviewPath == null && selection == null) NoMapCard { nav.navigate(Routes.PACKS) }
             selection?.let { s -> PlaceSheet(s, fix?.point, heading?.trueDeg, vm, nav, context) }
         }
 
         if (searching) SearchOverlay(vm, onClose = { searching = false; vm.query.value = "" }) { searching = false }
         if (showLayers) LayersSheet(vm, onClose = { showLayers = false }, onPacks = { showLayers = false; nav.navigate(Routes.PACKS) })
+    }
+}
+
+/** The region under the map centre is not on the device: offer it, or show its download (MAP-01, PCK-05). */
+@Composable
+private fun OfferCard(o: MapOffer, notice: Int?, onDownload: () -> Unit, onPause: () -> Unit, onClose: () -> Unit) {
+    val context = LocalContext.current
+    val ar = appLanguage() == com.perfecta.badiya.domain.navigation.Language.AR
+    val r = o.region
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).background(Badiya.Night)
+            .padding(start = 20.dp, end = 12.dp, top = 14.dp, bottom = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Row(verticalAlignment = Alignment.Top) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(if (ar) r.nameAr else r.nameEn, style = Type.name)
+                (if (ar) r.areasAr else r.areasEn)?.let { Text(it, style = Type.label) }
+            }
+            RoundIconButton(Icon24.Close, stringResource(R.string.close), onClose, tint = Badiya.Ash)
+        }
+        if (o.previewOnline) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(Modifier.clip(RoundedCornerShape(10.dp)).background(Badiya.Sand.copy(alpha = .16f)).padding(horizontal = 10.dp, vertical = 4.dp)) {
+                Text(stringResource(R.string.online_preview), style = Type.label.copy(color = Badiya.Sand))
+            }
+        }
+        Text(stringResource(if (o.previewOnline) R.string.map_offer_preview else R.string.map_offer_offline),
+            style = Type.body.copy(color = Badiya.AshLight), modifier = Modifier.padding(end = 8.dp))
+        notice?.let { Text(stringResource(it), style = Type.body.copy(color = Badiya.SaduLight)) }
+        val size = { b: Long -> android.text.format.Formatter.formatShortFileSize(context, b) }
+        if (o.progress.downloading) {
+            com.perfecta.badiya.android.ui.components.ProgressLine(o.progress.fraction.toFloat(), color = Badiya.Turquoise)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.downloading_progress, size(o.progress.doneBytes), size(o.progress.totalBytes)),
+                    style = Type.caption, modifier = Modifier.weight(1f))
+                BigButton(stringResource(R.string.pause), onPause, kind = ButtonKind.OUTLINE, height = 44.dp)
+            }
+        } else {
+            BigButton(stringResource(R.string.download_size, size(o.progress.remainingBytes)), onDownload,
+                Modifier.fillMaxWidth().padding(end = 8.dp), icon = Icon24.Download)
+        }
     }
 }
 
@@ -371,17 +477,20 @@ private fun LayersSheet(vm: MapViewModel, onClose: () -> Unit, onPacks: () -> Un
             LayerToggle(stringResource(R.string.layer_hillshade), layers.hillshade, PackKind.HILLSHADE in kinds) { vm.layers.value = layers.copy(hillshade = it) }
             LayerToggle(stringResource(R.string.layer_contours), layers.contours, PackKind.CONTOURS in kinds) { vm.layers.value = layers.copy(contours = it) }
             LayerToggle(stringResource(R.string.layer_imagery), layers.imagery, PackKind.IMAGERY in kinds) { vm.layers.value = layers.copy(imagery = it) }
+            LayerToggle(stringResource(R.string.layer_online_preview), layers.onlinePreview, true,
+                note = stringResource(R.string.layer_online_preview_note)) { vm.layers.value = layers.copy(onlinePreview = it) }
             BigButton(stringResource(R.string.manage_map_packs), onPacks, Modifier.fillMaxWidth().padding(top = 8.dp), kind = ButtonKind.OUTLINE, icon = Icon24.Download)
         }
     }
 }
 
 @Composable
-private fun LayerToggle(label: String, on: Boolean, available: Boolean, onChange: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically) {
+private fun LayerToggle(label: String, on: Boolean, available: Boolean, note: String? = null, onChange: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(label, style = Type.body.copy(color = if (available) Badiya.Star else Badiya.Ash))
             if (!available) Text(stringResource(R.string.layer_not_downloaded), style = Type.caption)
+            else note?.let { Text(it, style = Type.caption) }
         }
         Switch(on && available, onChange, enabled = available, colors = SwitchDefaults.colors(
             checkedTrackColor = Badiya.Turquoise, checkedThumbColor = Badiya.TurquoiseInk, uncheckedTrackColor = Badiya.Night2,

@@ -2,7 +2,10 @@ package com.perfecta.badiya.sdk
 
 import com.perfecta.badiya.domain.navigation.Language
 import com.perfecta.badiya.domain.packs.InstalledPack
+import com.perfecta.badiya.domain.packs.MapRegions
+import com.perfecta.badiya.domain.packs.PackInfo
 import com.perfecta.badiya.domain.packs.PackKind
+import com.perfecta.badiya.domain.packs.RegionInfo
 import com.perfecta.badiya.domain.packs.PackStatus
 import com.perfecta.badiya.domain.places.PlaceCategory
 import kotlinx.serialization.json.JsonArray
@@ -15,15 +18,25 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 
-data class MapLayers(val hillshade: Boolean = true, val contours: Boolean = true, val imagery: Boolean = false)
+/** [onlinePreview]: stream regions that are not downloaded while the phone is online. */
+data class MapLayers(val hillshade: Boolean = true, val contours: Boolean = true, val imagery: Boolean = false, val onlinePreview: Boolean = true)
 
 /**
  * Builds the dark "ليل البادية" MapLibre style from the packs on the device.
  * Every source is a local PMTiles file; glyphs ship in the APK, so the map
  * needs no network at all (MAP-01, NFR-01).
+ *
+ * Layers, bottom to top:
+ * - the bundled overview map (zoom 0 to [MapRegions.OVERVIEW_MAX_ZOOM]), with the
+ *   regions on the device tinted, so the map is never empty;
+ * - each region's packs from that zoom up: on the device, or streamed from the
+ *   catalog for an online preview of a region that is not downloaded;
+ * - live layers (track, navigation line, saved places, me).
  */
 object MapStyle {
     const val ME = "me"
+    const val REGIONS = "regions"
+    const val OVERVIEW = "overview"
     const val USER_PLACES = "user-places"
     const val NAV = "nav"
     const val TRACK = "track"
@@ -45,9 +58,19 @@ object MapStyle {
     /** [glyphs] is where the label fonts ship: an APK asset on Android, a bundle folder on iOS. */
     const val ANDROID_GLYPHS = "asset://glyphs/{fontstack}/{range}.pbf"
 
-    fun build(packs: List<InstalledPack>, layers: MapLayers, lang: Language, category: PlaceCategory?, glyphs: String = ANDROID_GLYPHS): String {
-        val ready = packs.filter { it.status == PackStatus.READY && it.localPath != null && it.info.kind.isMapLayer }
+    /**
+     * [overview] is the local path of the bundled overview map, if the app has one.
+     * [preview] are catalog packs to stream for regions not on the device (online only).
+     */
+    fun build(
+        packs: List<InstalledPack>, layers: MapLayers, lang: Language, category: PlaceCategory?, glyphs: String = ANDROID_GLYPHS,
+        overview: String? = null, preview: List<PackInfo> = emptyList(),
+    ): String {
+        val streamed = preview.filter { it.kind.isMapLayer }.map { InstalledPack(it, PackStatus.READY, 0, it.url, "preview") }
+        val ready = packs.filter { it.status == PackStatus.READY && it.localPath != null && it.info.kind.isMapLayer } + streamed
         fun sourcesOf(kind: PackKind) = ready.filter { it.info.kind == kind }
+        // With an overview map below, region base maps start where it stops.
+        val baseMin = if (overview != null) MapRegions.OVERVIEW_MAX_ZOOM.toInt() else null
         val obj = buildJsonObject {
             put("version", 8)
             put("name", "Badiya Night")
@@ -57,24 +80,36 @@ object MapStyle {
                     putJsonObject(srcId(p)) {
                         val raster = p.info.kind == PackKind.HILLSHADE || p.info.kind == PackKind.IMAGERY
                         put("type", if (raster) "raster" else "vector")
-                        put("url", "pmtiles://file://${p.localPath}")
+                        put("url", urlOf(p.localPath!!))
                         if (raster) put("tileSize", 256)
                         put("attribution", p.info.attribution)
                     }
                 }
-                listOf(ME, USER_PLACES, NAV, TRACK).forEach { id ->
+                if (overview != null) putJsonObject(OVERVIEW) {
+                    put("type", "vector"); put("url", urlOf(overview)); put("attribution", "© OpenStreetMap contributors")
+                }
+                listOf(ME, USER_PLACES, NAV, TRACK, REGIONS).forEach { id ->
                     putJsonObject(id) { put("type", "geojson"); putJsonObject("data") { put("type", "FeatureCollection"); putJsonArray("features") {} } }
                 }
             }
             putJsonArray("layers") {
                 add(layer("background", "background", null, paint = mapOf("background-color" to s("#1A2440"))))
+                if (overview != null) {
+                    val top = MapRegions.OVERVIEW_MAX_ZOOM.toInt()
+                    addAll(baseLayers(OVERVIEW, "overview", lang, overImagery = false, maxzoom = top))
+                    // Regions already on the device, tinted on the overview.
+                    add(layer("regions-fill", "fill", REGIONS, maxzoom = top,
+                        paint = mapOf("fill-color" to s("#4CC2B0"), "fill-opacity" to JsonPrimitive(0.10))))
+                    add(layer("regions-line", "line", REGIONS, maxzoom = top,
+                        paint = mapOf("line-color" to s("#4CC2B0"), "line-opacity" to JsonPrimitive(0.5), "line-width" to JsonPrimitive(1))))
+                }
                 if (layers.imagery) sourcesOf(PackKind.IMAGERY).forEach { p ->
                     add(layer("imagery-${p.info.regionId}", "raster", srcId(p), paint = mapOf("raster-opacity" to JsonPrimitive(0.85), "raster-saturation" to JsonPrimitive(-0.3))))
                 }
                 if (layers.hillshade && !layers.imagery) sourcesOf(PackKind.HILLSHADE).forEach { p ->
                     add(layer("hillshade-${p.info.regionId}", "raster", srcId(p), paint = mapOf("raster-opacity" to JsonPrimitive(0.22))))
                 }
-                sourcesOf(PackKind.BASE).forEach { p -> addAll(baseLayers(srcId(p), p.info.regionId, lang, layers.imagery)) }
+                sourcesOf(PackKind.BASE).forEach { p -> addAll(baseLayers(srcId(p), p.info.regionId, lang, layers.imagery, minzoom = baseMin)) }
                 if (layers.contours) sourcesOf(PackKind.CONTOURS).forEach { p ->
                     val src = srcId(p)
                     add(layer("contours-${p.info.regionId}", "line", src, "contours",
@@ -112,22 +147,63 @@ object MapStyle {
 
     private fun srcId(p: InstalledPack) = "pack-${p.info.id.replace('/', '-')}"
 
+    /** A local file, or a remote URL for an online preview (MapLibre reads it with range requests). */
+    private fun urlOf(path: String) = if (path.startsWith("https://") || path.startsWith("http://")) "pmtiles://$path" else "pmtiles://file://$path"
+
+    /** GeoJSON for the [REGIONS] source: the outlines (or boxes) of the regions on the device. */
+    fun regionsGeoJson(regions: List<RegionInfo>): String = buildJsonObject {
+        put("type", "FeatureCollection")
+        putJsonArray("features") {
+            regions.forEach { r ->
+                add(buildJsonObject {
+                    put("type", "Feature")
+                    putJsonObject("properties") { put("id", r.id) }
+                    putJsonObject("geometry") {
+                        put("type", "MultiPolygon")
+                        val polys = r.polygon ?: listOf(listOf(listOf(
+                            com.perfecta.badiya.domain.geo.GeoPoint(r.bbox[1], r.bbox[0]), com.perfecta.badiya.domain.geo.GeoPoint(r.bbox[1], r.bbox[2]),
+                            com.perfecta.badiya.domain.geo.GeoPoint(r.bbox[3], r.bbox[2]), com.perfecta.badiya.domain.geo.GeoPoint(r.bbox[3], r.bbox[0]),
+                            com.perfecta.badiya.domain.geo.GeoPoint(r.bbox[1], r.bbox[0]))))
+                        putJsonArray("coordinates") {
+                            polys.forEach { rings -> add(buildJsonArray { rings.forEach { ring -> add(buildJsonArray { ring.forEach { pt -> add(arr(pt.lon, pt.lat)) } }) } }) }
+                        }
+                    }
+                })
+            }
+        }
+    }.toString()
+
     private fun layer(
         id: String, type: String, source: String?, sourceLayer: String? = null,
         paint: Map<String, JsonElement> = emptyMap(), layout: Map<String, JsonElement> = emptyMap(),
-        filter: JsonElement? = null, minzoom: Int? = null,
+        filter: JsonElement? = null, minzoom: Int? = null, maxzoom: Int? = null,
     ): JsonObject = buildJsonObject {
         put("id", id); put("type", type)
         source?.let { put("source", it) }
         sourceLayer?.let { put("source-layer", it) }
         minzoom?.let { put("minzoom", it) }
+        maxzoom?.let { put("maxzoom", it) }
         filter?.let { put("filter", it) }
         if (paint.isNotEmpty()) put("paint", JsonObject(paint))
         if (layout.isNotEmpty()) put("layout", JsonObject(layout))
     }
 
     /** OpenMapTiles schema, as written by Planetiler. */
-    private fun baseLayers(src: String, region: String, lang: Language, overImagery: Boolean): List<JsonObject> = buildList {
+    private fun baseLayers(src: String, region: String, lang: Language, overImagery: Boolean, minzoom: Int? = null, maxzoom: Int? = null): List<JsonObject> =
+        baseLayerList(src, region, lang, overImagery).map { l ->
+            if (minzoom == null && maxzoom == null) l else JsonObject(l.toMutableMap().apply {
+                val own = (get("minzoom") as? JsonPrimitive)?.content?.toIntOrNull()
+                if (minzoom != null) put("minzoom", JsonPrimitive(maxOf(minzoom, own ?: 0)))
+                if (maxzoom != null) put("maxzoom", JsonPrimitive(maxzoom))
+            })
+        }.filter { l ->
+            // Drop layers that could never show, e.g. road names (zoom 11+) on the overview.
+            val lo = (l["minzoom"] as? JsonPrimitive)?.content?.toIntOrNull() ?: 0
+            val hi = (l["maxzoom"] as? JsonPrimitive)?.content?.toIntOrNull() ?: 24
+            lo < hi
+        }
+
+    private fun baseLayerList(src: String, region: String, lang: Language, overImagery: Boolean): List<JsonObject> = buildList {
         fun id(x: String) = "$x-$region"
         if (!overImagery) {
             add(layer(id("sand"), "fill", src, "landcover", filter = arr("in", arr("get", "class"), arr("literal", arr("sand", "rock", "bare_rock"))),
@@ -140,6 +216,12 @@ object MapStyle {
         add(layer(id("water"), "fill", src, "water", paint = mapOf("fill-color" to s("#1D3556"))))
         add(layer(id("waterway"), "line", src, "waterway", paint = mapOf("line-color" to s("#24486A"),
             "line-width" to arr("interpolate", arr("linear"), arr("zoom"), 8, 1, 14, 5))))
+        add(layer(id("boundary-province"), "line", src, "boundary",
+            filter = arr("all", arr("==", arr("get", "admin_level"), 4), arr("!=", arr("get", "maritime"), 1)),
+            paint = mapOf("line-color" to s("#4A5678"), "line-width" to JsonPrimitive(0.8), "line-dasharray" to arr(3, 2))))
+        add(layer(id("boundary-country"), "line", src, "boundary",
+            filter = arr("all", arr("==", arr("get", "admin_level"), 2), arr("!=", arr("get", "maritime"), 1)),
+            paint = mapOf("line-color" to s("#6E7A97"), "line-width" to arr("interpolate", arr("linear"), arr("zoom"), 3, 0.8, 10, 1.6))))
         add(layer(id("road-minor"), "line", src, "transportation",
             filter = arr("in", arr("get", "class"), arr("literal", arr("minor", "service", "tertiary"))),
             paint = mapOf("line-color" to s("#4A5678"), "line-width" to arr("interpolate", arr("linear"), arr("zoom"), 10, 0.6, 15, 3))))
@@ -159,8 +241,9 @@ object MapStyle {
             "text-font" to arr(FONT), "text-size" to JsonPrimitive(11), "text-offset" to arr(0, 0.6), "text-anchor" to s("top")),
             paint = mapOf("text-color" to s("#C9B48E"), "text-halo-color" to s("#1A2440"), "text-halo-width" to JsonPrimitive(1.2))))
         add(layer(id("place"), "symbol", src, "place", layout = mapOf("text-field" to name(lang), "text-font" to arr(FONT_BOLD),
-            "text-size" to arr("match", arr("get", "class"), "city", 16, "town", 14, 12)),
-            paint = mapOf("text-color" to s("#EEF0F5"), "text-halo-color" to s("#1A2440"), "text-halo-width" to JsonPrimitive(1.4))))
+            "text-size" to arr("match", arr("get", "class"), "country", 15, "state", 12, "city", 16, "town", 14, 12)),
+            paint = mapOf("text-color" to arr("match", arr("get", "class"), arr("country", "state"), "#C9CEDC", "#EEF0F5"),
+                "text-halo-color" to s("#1A2440"), "text-halo-width" to JsonPrimitive(1.4))))
     }
 
     private val CATEGORY_KINDS = mapOf(

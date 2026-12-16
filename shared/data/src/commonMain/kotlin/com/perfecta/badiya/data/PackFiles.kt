@@ -52,7 +52,8 @@ object PlaceIndexParser {
             val props = o["properties"]?.jsonObject ?: return@mapNotNull null
             val coords = o["geometry"]?.jsonObject?.get("coordinates")?.jsonArray ?: return@mapNotNull null
             val name = props.str("name") ?: props.str("name_ar") ?: props.str("name_en") ?: return@mapNotNull null
-            val source = if (props.str("source") == "geonames") PlaceSource.GEONAMES else PlaceSource.OSM
+            // Gazetteer names come from GeoNames or NGA GNS; both live in the gazetteer layer.
+            val source = if (props.str("source") in setOf("geonames", "gns")) PlaceSource.GEONAMES else PlaceSource.OSM
             val sourceId = props.str("source_id") ?: props.str("id") ?: "${coords[1]},${coords[0]}"
             Place(
                 id = "$packId:$sourceId",

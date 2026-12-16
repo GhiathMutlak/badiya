@@ -38,6 +38,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -109,8 +110,8 @@ object BadiyaSdk {
     fun watchOnboarding(onEach: (Flag) -> Unit) = watch(onboardingDone, onEach)
     fun watchPlaces(filterId: String, query: String, onEach: (List<PlaceRowUi>) -> Unit) = watch(nearbyPlaces(filterId, query), onEach)
     fun watchHasMap(onEach: (Flag) -> Unit) = watch(hasMap, onEach)
-    fun watchMapStyle(hillshade: Boolean, contours: Boolean, imagery: Boolean, glyphsDir: String, onEach: (String) -> Unit) =
-        watch(mapStyle(hillshade, contours, imagery, glyphsDir), onEach)
+    fun watchMapStyle(hillshade: Boolean, contours: Boolean, imagery: Boolean, onlinePreview: Boolean, glyphsDir: String, onEach: (String) -> Unit) =
+        watch(mapStyle(hillshade, contours, imagery, onlinePreview, glyphsDir), onEach)
     fun watchTrackLine(trackId: String, onEach: (List<GeoPoint>) -> Unit) = watch(trackLine(trackId), onEach)
     fun watchCar(onEach: (CarState) -> Unit) = watch(carFlow, onEach)
     fun watchTracks(onEach: (List<TrackRowUi>) -> Unit) = watch(tracksFlow, onEach)
@@ -228,8 +229,13 @@ object BadiyaSdk {
     fun toggleFavorite(id: String) = scope.launch { places.get(id)?.let { places.setFavorite(it.id, !it.favorite) } }
 
     /** [glyphsDir] is the bundle folder holding glyphs/<font>/<range>.pbf. */
-    fun mapStyle(hillshade: Boolean, contours: Boolean, imagery: Boolean, glyphsDir: String): Flow<String> =
-        packs.observeInstalled().map { MapStyle.build(it, MapLayers(hillshade, contours, imagery), language, null, "file://$glyphsDir/{fontstack}/{range}.pbf") }
+    fun mapStyle(hillshade: Boolean, contours: Boolean, imagery: Boolean, onlinePreview: Boolean, glyphsDir: String): Flow<String> =
+        combine(packs.observeInstalled(), packs.observeCatalog(), overviewPath, online) { installed, cat, ov, on ->
+            val preview = if (cat == null || !on || !onlinePreview) emptyList()
+                else com.perfecta.badiya.domain.packs.MapRegions.previewPacks(cat.regions, installed, flags.proEnabled)
+            MapStyle.build(installed, MapLayers(hillshade, contours, imagery, onlinePreview), language, null,
+                "file://$glyphsDir/{fontstack}/{range}.pbf", overview = ov, preview = preview)
+        }.distinctUntilChanged()
 
     val hasMap: Flow<Flag> get() = packs.observeInstalled().map { l -> Flag(
         l.any { it.info.kind == com.perfecta.badiya.domain.packs.PackKind.BASE && it.status == com.perfecta.badiya.domain.packs.PackStatus.READY }) }
@@ -272,24 +278,42 @@ object BadiyaSdk {
 
     fun refreshCatalog() = scope.launch { packs.refreshCatalog() }
 
-    /** Regions with their download state, for the packs screen. */
-    val regionsFlow: Flow<List<RegionUi>> get() = combine(packs.observeCatalog(), packs.observeInstalled()) { cat, installed ->
-        val byId = installed.associateBy { it.info.id }
-        cat?.regions.orEmpty().map { r ->
-            val wanted = r.packs.filter { it.kind != com.perfecta.badiya.domain.packs.PackKind.UNKNOWN && (!it.pro || flags.proEnabled) }
-            val states = wanted.map { byId[it.id] }
-            val total = wanted.sumOf { it.bytes }
-            val done = states.sumOf { s -> when (s?.status) {
-                com.perfecta.badiya.domain.packs.PackStatus.READY -> s.info.bytes
-                com.perfecta.badiya.domain.packs.PackStatus.DOWNLOADING -> s.downloadedBytes
-                else -> 0L } }
-            RegionUi(r.id, if (isArabic) r.nameAr else r.nameEn, total, done,
-                states.count { it?.status == com.perfecta.badiya.domain.packs.PackStatus.READY } == wanted.size && wanted.isNotEmpty(),
-                states.any { it?.status == com.perfecta.badiya.domain.packs.PackStatus.DOWNLOADING },
-                states.any { it?.status == com.perfecta.badiya.domain.packs.PackStatus.FAILED },
-                states.any { it?.status == com.perfecta.badiya.domain.packs.PackStatus.READY })
-        }
+    /** Regions with their download state, for the packs screen, grouped by country. */
+    val regionsFlow: Flow<List<RegionUi>> get() = combine(packs.observeCatalog(), packs.observeInstalled(), hub.lastFix) { cat, installed, fix ->
+        ui.regions(cat?.regions.orEmpty(), installed, flags.proEnabled, fix?.point)
     }
+
+    // ---- Map: overview, online preview, download offer -----------------------
+
+    private val overviewPath = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+    private val online = kotlinx.coroutines.flow.MutableStateFlow(false)
+    private val camera = kotlinx.coroutines.flow.MutableStateFlow<Pair<GeoPoint, Double>?>(null)
+    private val dismissed = kotlinx.coroutines.flow.MutableStateFlow(emptySet<String>())
+
+    /** Path of the overview map in the app bundle, or null when the build has none. */
+    fun setOverviewPath(path: String?) { overviewPath.value = path }
+    fun setOnline(on: Boolean) { online.value = on }
+    fun setCamera(lat: Double, lon: Double, zoom: Double) { camera.value = GeoPoint(lat, lon) to zoom }
+    fun dismissOffer(regionId: String) { dismissed.value += regionId }
+    fun pauseRegion(regionId: String) = scope.launch {
+        val region = packs.observeCatalogValue()?.regions?.firstOrNull { it.id == regionId } ?: return@launch
+        val ids = packs.installedNow().filter { it.status == com.perfecta.badiya.domain.packs.PackStatus.DOWNLOADING }.map { it.info.id }.toSet()
+        region.packs.filter { it.id in ids }.forEach { installer.cancel(it.id) }
+    }
+
+    val offerFlow: Flow<OfferState> get() = combine(combine(packs.observeCatalog(), packs.observeInstalled(), ::Pair), camera, online, dismissed) { (c, i), cam, on, d ->
+        val o = if (c == null || cam == null) null
+            else com.perfecta.badiya.domain.packs.MapRegions.offer(c.regions, i, cam.first, cam.second, flags.proEnabled, on, d)
+        OfferState(o?.let { ui.offer(it) })
+    }
+    fun watchOffer(onEach: (OfferState) -> Unit) = watch(offerFlow, onEach)
+
+    /** Outlines of the regions on the device, as GeoJSON for the map's "regions" source. */
+    val regionsGeoJson: Flow<String> get() = combine(packs.observeCatalog(), packs.observeInstalled()) { c, i ->
+        MapStyle.regionsGeoJson(com.perfecta.badiya.domain.packs.MapRegions.installedRegions(c?.regions.orEmpty(), i, flags.proEnabled))
+    }
+    fun watchRegionsGeoJson(onEach: (String) -> Unit) = watch(regionsGeoJson, onEach)
+
     val attributions: Flow<List<String>> get() = packs.observeCatalog().map { c ->
         c?.regions.orEmpty().flatMap { it.packs }.map { "${it.attribution} (${it.license})" }.distinct()
     }

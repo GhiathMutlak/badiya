@@ -87,7 +87,18 @@ data class TrackbackUi(
     val offTrack: Boolean, val offBy: DistanceUi, val progress: Double, val arrived: Boolean, val nextLat: Double, val nextLon: Double,
 )
 data class StarUi(val name: String, val altitude: Double, val azimuth: Double, val magnitude: Double, val labelAlways: Boolean)
-data class RegionUi(val id: String, val name: String, val totalBytes: Long, val doneBytes: Long, val ready: Boolean, val downloading: Boolean, val failed: Boolean, val anyReady: Boolean)
+/** A region on the packs screen. Regions come grouped by country; [countryName] is set on parts of a split country. */
+data class RegionUi(
+    val id: String, val name: String, val totalBytes: Long, val doneBytes: Long, val ready: Boolean, val downloading: Boolean,
+    val failed: Boolean, val anyReady: Boolean, val areas: String = "", val countryId: String = id, val countryName: String = "",
+    val updateAvailable: Boolean = false, val here: Boolean = false,
+)
+/** The map's download offer for the region under its centre (see MapRegions.offer). */
+data class OfferUi(
+    val regionId: String, val name: String, val areas: String, val previewOnline: Boolean, val downloading: Boolean,
+    val fraction: Double, val doneBytes: Long, val totalBytes: Long, val remainingBytes: Long,
+)
+data class OfferState(val offer: OfferUi?)
 data class FormatUi(val label: String, val value: String)
 data class CoordsUi(val lat: Double, val lon: Double, val swapLat: Double, val swapLon: Double, val hasSwap: Boolean, val formats: List<FormatUi>)
 data class TrackRowUi(val id: String, val name: String, val date: String, val distance: DistanceUi, val duration: String, val recording: Boolean)
@@ -190,6 +201,29 @@ class Presenters(private val lang: Language, private val zone: TimeZone = TimeZo
         durationText(t.stats.elapsedSeconds), t.state != TrackState.FINISHED)
 
     fun bearingBetween(a: GeoPoint, b: GeoPoint) = Geo.bearing(a, b)
+
+    fun offer(o: com.perfecta.badiya.domain.packs.MapOffer): OfferUi = OfferUi(
+        o.region.id, if (ar) o.region.nameAr else o.region.nameEn, (if (ar) o.region.areasAr else o.region.areasEn).orEmpty(),
+        o.previewOnline, o.progress.downloading, o.progress.fraction, o.progress.doneBytes, o.progress.totalBytes, o.progress.remainingBytes,
+    )
+
+    /** Regions in packs-screen order: by country (the one holding [here] first), parts of a country together. */
+    fun regions(
+        regions: List<com.perfecta.badiya.domain.packs.RegionInfo>, installed: List<com.perfecta.badiya.domain.packs.InstalledPack>,
+        proEnabled: Boolean, here: GeoPoint?,
+    ): List<RegionUi> {
+        val byId = installed.associateBy { it.info.id }
+        val mine = here?.let { com.perfecta.badiya.domain.packs.MapRegions.at(regions, it) }
+        return com.perfecta.badiya.domain.packs.MapRegions.byCountry(regions, here).flatMap { g ->
+            g.regions.sortedByDescending { it == mine }.map { r ->
+                val p = com.perfecta.badiya.domain.packs.MapRegions.progress(r, byId, proEnabled)
+                RegionUi(r.id, if (ar) r.nameAr else r.nameEn, p.totalBytes, p.doneBytes, p.complete, p.downloading, p.failed, p.anyReady,
+                    areas = (if (ar) r.areasAr else r.areasEn).orEmpty(), countryId = g.country,
+                    countryName = if (g.regions.size > 1) (if (ar) g.nameAr else g.nameEn) else "",
+                    updateAvailable = p.updateAvailable, here = r == mine)
+            }
+        }
+    }
 
     fun stars(observer: GeoPoint, now: Instant): List<StarUi> = com.perfecta.badiya.domain.almanac.Sky.visibleStars(observer, now).map { (s, pos) ->
         StarUi(if (ar) s.nameAr else s.nameEn, pos.altitudeDeg, pos.azimuthDeg, s.magnitude, s.nameEn == "Polaris" || s.nameEn == "Pleiades")

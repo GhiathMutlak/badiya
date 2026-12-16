@@ -56,6 +56,7 @@ fun BadiyaMap(
     me: Fix?,
     modifier: Modifier = Modifier,
     userPlaces: List<Place> = emptyList(),
+    regionsGeoJson: String? = null,
     navLine: Pair<GeoPoint, GeoPoint>? = null,
     track: List<GeoPoint> = emptyList(),
     initialCamera: CameraState? = null,
@@ -96,8 +97,9 @@ fun BadiyaMap(
             m.setMinZoomPreference(3.0)
             m.setMaxZoomPreference(17.5)
             m.cameraPosition = CameraPosition.Builder()
-                .target((initialCamera?.center ?: me?.point ?: GeoPoint(24.7136, 46.6753)).ll())
-                .zoom(initialCamera?.zoom ?: 11.0).bearing(initialCamera?.bearing ?: 0.0).build()
+                // First launch with no fix: the whole Gulf on the overview map.
+                .target((initialCamera?.center ?: me?.point ?: GeoPoint(24.0, 48.0)).ll())
+                .zoom(initialCamera?.zoom ?: if (me != null) 11.0 else 4.5).bearing(initialCamera?.bearing ?: 0.0).build()
             m.addOnMapClickListener { ll ->
                 val screen: PointF = m.projection.toScreenLocation(ll)
                 val ids = m.style?.layers?.map { it.id }?.filter { id -> MapStyle.TAPPABLE.any { id.startsWith(it) } }.orEmpty()
@@ -130,6 +132,10 @@ fun BadiyaMap(
         s.getSourceAs<GeoJsonSource>(MapStyle.ME)?.setGeoJson(
             if (me == null) FeatureCollection.fromFeatures(emptyList())
             else FeatureCollection.fromFeature(Feature.fromGeometry(me.point.pt()).apply { addNumberProperty("acc", me.accuracyM) }))
+    }
+    LaunchedEffect(style, regionsGeoJson) {
+        val s = style ?: return@LaunchedEffect
+        regionsGeoJson?.let { s.getSourceAs<GeoJsonSource>(MapStyle.REGIONS)?.setGeoJson(it) }
     }
     LaunchedEffect(style, userPlaces) {
         val s = style ?: return@LaunchedEffect
