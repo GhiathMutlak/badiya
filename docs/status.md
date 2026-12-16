@@ -11,7 +11,7 @@ As of 2026-12-16. Update this file whenever something lands, gets tested in the 
 | SDK (Koin, MapStyle, LocationHub, Presenters, iOS bridge) | Done | `shared/sdk` tests, `MapStyleTest` |
 | Android app, all screens | Built | CI `assembleDebug`; Robolectric screenshots of 13 screens on the `screenshots` branch |
 | iOS app, all screens | Builds and links | CI macOS job: `BadiyaKit.xcframework` and the Xcode simulator build |
-| Data pipeline | Working; now builds per country (sa, ae, bh, qa, om, jo) | Run 49716929379 published the earlier test region `riyadh-east` (base 12.5 MB, contours 14 MB, hillshade 10.3 MB, landmarks, gazetteer, both place indexes); the published base pack matched its catalog size and SHA-256, and Range requests work |
+| Data pipeline | Working; builds one pack set per country in parallel jobs | Runs 49732944207 and 49738155761 published all six countries (catalog 2026.12, 16 Dec 2026). Totals: Saudi Arabia 1.17 GB (hillshade 373 MB, contours 358 MB, base 346 MB), Oman 256 MB, UAE 132 MB, Jordan 116 MB, Qatar 42 MB, Bahrain 9 MB. Range requests work. The old test region `riyadh-east` is no longer in the catalog; the app offers to delete it |
 
 ## Field-test findings
 
@@ -43,10 +43,10 @@ As of 2026-12-16. Update this file whenever something lands, gets tested in the 
 
 | # | Step | Owner |
 |---|---|---|
-| 1 | Install the debug APK (CI artifact `badiya-debug-apk`), download East of Riyadh, test outdoors; file issues | Ghiath |
+| 1 | Install the debug APK (CI artifact `badiya-debug-apk`), download a country (Bahrain or Qatar is quickest), test outdoors; file issues | Ghiath |
 | 2 | Run the iOS app on an iPhone from Xcode; fix whatever breaks first | Ghiath + agent |
 | 3 | Review the five screens not on the canvas (tracks, place editor, packs, settings, onboarding) | Ghiath |
-| 4 | Pick the field-test region(s); add them to `data-pipeline/config/regions.json` | Ghiath decides, agent implements |
+| 4 | Decide whether Saudi Arabia's 1.17 GB is acceptable, or split it into smaller areas / use a coarser hillshade and 100 m contours | Ghiath decides, agent implements |
 | 5 | Tester interviews: what they use today, where it fails, would they pay (`docs/market-research.md`) | Ghiath |
 | 6 | Add crash reporting and a privacy policy; prepare store listings | Agent |
 | 7 | Emergency card and SMS location share (SAF) | Agent, after design |
