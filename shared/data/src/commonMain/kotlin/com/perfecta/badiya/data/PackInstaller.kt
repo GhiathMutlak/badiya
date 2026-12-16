@@ -27,7 +27,8 @@ class PackInstaller(
     /** Queues every pack of [region] not yet installed. Returns the plan so the UI can show its size. */
     suspend fun download(region: RegionInfo, version: String, freeBytes: Long, proEnabled: Boolean): PackPlanner.Plan {
         val installed = mutableSetOf<String>()
-        region.packs.forEach { p -> if (packs.get(p.id)?.status == PackStatus.READY) installed += p.id }
+        // Up to date = READY with the same file (SHA-256) the catalog lists; a different file is an update.
+        region.packs.forEach { p -> packs.get(p.id)?.let { if (it.status == PackStatus.READY && it.info.sha256 == p.sha256) installed += p.id } }
         val plan = PackPlanner.plan(region, freeBytes, proEnabled, installed)
         if (!plan.fits) return plan
         plan.packs.forEach { info ->
@@ -52,11 +53,25 @@ class PackInstaller(
             return@withContext false
         }
         importIfIndex(pack, path.toString())
+        // After an update, the previous version's file is no longer needed.
+        pack.localPath?.takeIf { it != path.toString() }?.let { files.delete(it.toPath()) }
         packs.setStatus(packId, PackStatus.READY, pack.info.bytes, path.toString())
         true
     }
 
     suspend fun onFailed(packId: String) = packs.setStatus(packId, PackStatus.FAILED, 0)
+
+    /**
+     * The region [packId] belongs to, if every pack registered for it is now READY:
+     * the moment to tell the user their map works offline.
+     */
+    suspend fun completedRegion(packId: String): RegionInfo? = withContext(io) {
+        val regionId = packs.get(packId)?.info?.regionId ?: return@withContext null
+        val mine = packs.installedNow().filter { it.info.regionId == regionId }
+        if (mine.isEmpty() || mine.any { it.status != PackStatus.READY }) return@withContext null
+        packs.observeCatalogValue()?.regions?.firstOrNull { it.id == regionId }
+            ?: RegionInfo(regionId, regionId, regionId, listOf(0.0, 0.0, 0.0, 0.0), emptyList())
+    }
 
     suspend fun cancel(packId: String) {
         downloader.cancel(packId)

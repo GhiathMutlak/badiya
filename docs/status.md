@@ -11,7 +11,14 @@ As of 2026-12-16. Update this file whenever something lands, gets tested in the 
 | SDK (Koin, MapStyle, LocationHub, Presenters, iOS bridge) | Done | `shared/sdk` tests, `MapStyleTest` |
 | Android app, all screens | Built | CI `assembleDebug`; Robolectric screenshots of 13 screens on the `screenshots` branch |
 | iOS app, all screens | Builds and links | CI macOS job: `BadiyaKit.xcframework` and the Xcode simulator build |
-| Data pipeline | Working | Run 49716929379 published `riyadh-east` (base 12.5 MB, contours 14 MB, hillshade 10.3 MB, landmarks, gazetteer, both place indexes); the published base pack matched its catalog size and SHA-256, and Range requests work |
+| Data pipeline | Working; now builds per country (sa, ae, bh, qa, om, jo) | Run 49716929379 published the earlier test region `riyadh-east` (base 12.5 MB, contours 14 MB, hillshade 10.3 MB, landmarks, gazetteer, both place indexes); the published base pack matched its catalog size and SHA-256, and Range requests work |
+
+## Field-test findings
+
+| Date | Finding | State |
+|---|---|---|
+| 2026-12-16 | Map tab crashed after a region download: `MapLibreConfigurationException`, MapView created before `MapLibre.getInstance` | Fixed: `MapLibre.getInstance(this)` in `BadiyaApp.onCreate` |
+| 2026-12-16 | Nothing told the user a region download had finished | Fixed: Android notification "<country> map is ready" (tap opens the map), a banner on the packs screen, "Ready offline" on the region card with an Open the map button; banner on iOS too |
 
 ## Never tested yet (highest risk first)
 

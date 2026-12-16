@@ -1,14 +1,42 @@
 {
   "version_prefix": "v1",
+  "_comment": "One region per country. bbox = [west, south, east, north]. dem: glo90 (90 m) keeps country-size terrain packs small; glo30 suits small regions.",
   "regions": [
     {
-      "id": "riyadh-east",
-      "name_ar": "شرق الرياض",
-      "name_en": "East of Riyadh",
-      "bbox": [46.4, 24.6, 47.8, 25.9],
-      "osm_extract": "asia/gcc-states",
-      "geonames_countries": ["SA"],
-      "imagery": false
+      "id": "sa", "name_ar": "السعودية", "name_en": "Saudi Arabia",
+      "bbox": [34.4, 16.3, 55.7, 32.2],
+      "osm_extract": "asia/gcc-states", "geonames_countries": ["SA"], "imagery": false,
+      "dem": {"source": "glo90", "interval": 50, "contour_maxzoom": 12}
+    },
+    {
+      "id": "ae", "name_ar": "الإمارات", "name_en": "United Arab Emirates",
+      "bbox": [51.5, 22.6, 56.4, 26.1],
+      "osm_extract": "asia/gcc-states", "geonames_countries": ["AE"], "imagery": false,
+      "dem": {"source": "glo90", "interval": 25, "contour_maxzoom": 13}
+    },
+    {
+      "id": "bh", "name_ar": "البحرين", "name_en": "Bahrain",
+      "bbox": [50.3, 25.5, 50.9, 26.4],
+      "osm_extract": "asia/gcc-states", "geonames_countries": ["BH"], "imagery": false,
+      "dem": {"source": "glo30", "interval": 10, "contour_maxzoom": 14}
+    },
+    {
+      "id": "qa", "name_ar": "قطر", "name_en": "Qatar",
+      "bbox": [50.7, 24.4, 51.7, 26.2],
+      "osm_extract": "asia/gcc-states", "geonames_countries": ["QA"], "imagery": false,
+      "dem": {"source": "glo30", "interval": 10, "contour_maxzoom": 14}
+    },
+    {
+      "id": "om", "name_ar": "عُمان", "name_en": "Oman",
+      "bbox": [51.9, 16.6, 59.9, 26.4],
+      "osm_extract": "asia/gcc-states", "geonames_countries": ["OM"], "imagery": false,
+      "dem": {"source": "glo90", "interval": 50, "contour_maxzoom": 12}
+    },
+    {
+      "id": "jo", "name_ar": "الأردن", "name_en": "Jordan",
+      "bbox": [34.9, 29.1, 39.3, 33.4],
+      "osm_extract": "asia/jordan", "geonames_countries": ["JO"], "imagery": false,
+      "dem": {"source": "glo90", "interval": 25, "contour_maxzoom": 13}
     }
   ]
 }

@@ -1,11 +1,13 @@
-# Desert map data pipeline. One region at a time:  make build REGION=riyadh-east
+# Desert map data pipeline. One region at a time:  make build REGION=bh
 # Everything lands in out/<region>/ ; downloads are cached in data/.
 
-REGION   ?= riyadh-east
+REGION   ?= bh
 VERSION  ?= $(shell date -u +%Y.%m)
 REPO     ?= GhiathMutlak/badiya
 BASE_URL ?= https://github.com/$(REPO)/releases/download/packs-$(VERSION)
 PY       ?= python3
+# Optional: the currently published catalog.json, so regions not rebuilt keep their packs.
+PREVIOUS ?=
 # Retries cover dropped connections too, not only HTTP errors.
 CURL     := curl -fL --retry 6 --retry-all-errors --retry-delay 15 --connect-timeout 30
 
@@ -55,7 +57,7 @@ places:
 
 # --- Terrain and imagery -------------------------------------------------------
 dem:
-	$(PY) -m pipeline.dem $(REGION) 20
+	$(PY) -m pipeline.dem $(REGION)
 
 imagery:
 	$(PY) -m pipeline.imagery $(REGION) 12
@@ -65,7 +67,7 @@ coverage:
 	$(PY) -m pipeline.coverage $(REGION)
 
 catalog:
-	$(PY) -m pipeline.catalog $(VERSION) $(BASE_URL)
+	$(PY) -m pipeline.catalog $(VERSION) $(BASE_URL) $(PREVIOUS)
 
 # Flat copies of every pack, named as catalog.json expects (<region>--<file>).
 staging:

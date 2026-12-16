@@ -43,6 +43,8 @@ class SqlPackRepository(
         }
     }
 
+    suspend fun installedNow(): List<InstalledPack> = withContext(io) { db.packQueries.allPacks().executeAsList().map(::installedOf) }
+
     suspend fun get(packId: String): InstalledPack? = withContext(io) { db.packQueries.packById(packId).executeAsOneOrNull()?.let(::installedOf) }
 
     override suspend fun setStatus(packId: String, status: PackStatus, downloadedBytes: Long, localPath: String?): Unit = withContext(io) {

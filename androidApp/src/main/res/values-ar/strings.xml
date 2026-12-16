@@ -201,6 +201,12 @@
     <string name="downloading_progress">%1$s من %2$s</string>
     <string name="download_failed">فشل تنزيل جزء من الحزمة. اضغط أكمل التنزيل.</string>
     <string name="not_enough_space">لا توجد مساحة كافية على الجهاز لهذه المنطقة.</string>
+    <string name="region_ready_title">خريطة %1$s جاهزة</string>
+    <string name="region_ready_body">تعمل الآن دون اتصال، حتى في وضع الطيران.</string>
+    <string name="region_no_longer_listed">لم تعد في القائمة؛ احذفها لتوفير المساحة</string>
+    <string name="ready_offline">جاهزة دون اتصال</string>
+    <string name="open_map">افتح الخريطة</string>
+    <string name="update">حدّث</string>
     <string name="downloading_maps">تنزيل الخرائط</string>
     <string name="attributions">مصادر البيانات</string>
     <string name="catalog_version">إصدار البيانات %1$s</string>

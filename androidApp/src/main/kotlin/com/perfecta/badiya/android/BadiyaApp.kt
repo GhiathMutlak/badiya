@@ -23,6 +23,7 @@ import kotlinx.coroutines.Dispatchers
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.context.startKoin
 import org.koin.dsl.module
+import org.maplibre.android.MapLibre
 import java.io.File
 
 class BadiyaApp : Application(), Configuration.Provider {
@@ -34,6 +35,9 @@ class BadiyaApp : Application(), Configuration.Provider {
 
     override fun onCreate() {
         super.onCreate()
+        // MapLibre must be initialised before any MapView is created. Maps come only from local
+        // PMTiles packs, so no tile server or API key is configured.
+        MapLibre.getInstance(this)
         createChannels()
         val config = AppConfig(
             catalogUrl = BuildConfig.CATALOG_URL,

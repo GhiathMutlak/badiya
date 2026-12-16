@@ -47,7 +47,9 @@ A log of decisions taken, newest first within each area. Add a row whenever a ch
 | D2 | OSM and GeoNames data stay in **separate packs**, never merged | Merging would put the whole database under ODbL share-alike | 2026-12-02 |
 | D3 | Never use public OSM tile servers, Google Maps or Places data, or competitors' place databases | Terms of use and licences | 2026-12-02 |
 | D4 | Pipeline: Planetiler 0.11.2 (Java 25), osmium, GDAL, tippecanoe; runs monthly on GitHub Actions and on every pipeline change | Free tools, no manual steps | 2026-12-16 |
-| D5 | First region `riyadh-east` (bbox 46.4, 24.6, 47.8, 25.9) until the field-test area is confirmed | Placeholder | 2026-12-09 |
+| D6 | **Regions are countries:** Saudi Arabia (`sa`), UAE (`ae`), Bahrain (`bh`), Qatar (`qa`), Oman (`om`), Jordan (`jo`). Terrain uses Copernicus GLO-90 for the big countries and GLO-30 for Bahrain and Qatar; contour interval and max zoom are set per country | Ghiath's request; country packs match how users think about downloads, and 90 m terrain keeps Saudi Arabia's packs a practical size | 2026-12-16 |
+| D7 | Packs build as one parallel job per country; the publish job merges with the published catalog, so a failed country keeps its last packs | Saudi Arabia alone is a long build; one failure must not remove the others | 2026-12-16 |
+| D5 | ~~First region `riyadh-east`~~ — superseded by D6 | Placeholder | 2026-12-09 |
 
 ## Design
 

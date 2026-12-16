@@ -31,6 +31,8 @@ def test_degree_tiles_cover_bbox():
 
 def test_dem_tile_names():
     assert dem.tile_name(24, 46) == "Copernicus_DSM_COG_10_N24_00_E046_00_DEM"
+    assert dem.tile_name(24, 46, "glo90") == "Copernicus_DSM_COG_30_N24_00_E046_00_DEM"
+    assert dem.tile_url(24, 46, "glo90").startswith("https://copernicus-dem-90m.s3.amazonaws.com/")
     assert dem.tile_url(-3, -70).endswith(
         "Copernicus_DSM_COG_10_S03_00_W070_00_DEM/Copernicus_DSM_COG_10_S03_00_W070_00_DEM.tif")
 
@@ -89,16 +91,38 @@ def test_imagery_picks_least_cloudy_per_tile():
 
 
 def test_catalog_lists_only_built_packs(tmp_path):
-    rdir = tmp_path / "riyadh-east"
+    rdir = tmp_path / "bh"
     rdir.mkdir()
     (rdir / "base.pmtiles").write_bytes(b"x" * 10)
     (rdir / "imagery.pmtiles").write_bytes(b"y" * 5)
     cat = catalog.build("2026.12", "https://cdn.example.com/", out_dir=tmp_path)
     packs = cat["regions"][0]["packs"]
     assert [p["kind"] for p in packs] == ["base", "imagery"]
-    assert packs[0]["url"] == "https://cdn.example.com/riyadh-east--base.pmtiles"
+    assert cat["regions"][0]["id"] == "bh"
+    assert packs[0]["url"] == "https://cdn.example.com/bh--base.pmtiles"
     assert packs[0]["bytes"] == 10 and len(packs[0]["sha256"]) == 64
     assert packs[1]["pro"] is True and packs[0]["license"] == "ODbL-1.0"
+
+
+def test_catalog_keeps_regions_not_built_this_time(tmp_path):
+    (tmp_path / "qa").mkdir()
+    (tmp_path / "qa" / "base.pmtiles").write_bytes(b"q" * 3)
+    old_sa = {"id": "sa", "name_ar": "x", "name_en": "x", "bbox": [0, 0, 1, 1],
+              "packs": [{"id": "sa/base", "kind": "base", "url": "https://old/sa--base.pmtiles", "bytes": 9, "sha256": "a" * 64}]}
+    gone = {"id": "riyadh-east", "name_ar": "x", "name_en": "x", "bbox": [0, 0, 1, 1], "packs": []}
+    cat = catalog.build("2027.01", "https://new/", out_dir=tmp_path, previous={"regions": [old_sa, gone]})
+    by_id = {r["id"]: r for r in cat["regions"]}
+    assert set(by_id) == {"sa", "qa"}                       # removed regions disappear
+    assert by_id["sa"]["packs"][0]["url"] == "https://old/sa--base.pmtiles"
+    assert by_id["sa"]["name_en"] == "Saudi Arabia"         # names come from today's config
+    assert by_id["qa"]["packs"][0]["url"] == "https://new/qa--base.pmtiles"
+
+
+def test_countries_config():
+    regions = {r["id"]: r for r in common.load_regions()["regions"]}
+    assert set(regions) == {"sa", "ae", "bh", "qa", "om", "jo"}
+    assert regions["jo"]["osm_extract"] == "asia/jordan"
+    assert dem.settings(regions["sa"])["source"] == "glo90"
 
 
 def test_coverage_report(tmp_path):

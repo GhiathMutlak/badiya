@@ -55,6 +55,7 @@ class MainActivity : ComponentActivity() {
         incoming.value = when {
             intent == null -> null
             intent.action == ACTION_OPEN_RECORDING -> Incoming.OpenRecording
+            intent.action == ACTION_OPEN_MAP -> Incoming.OpenMap
             intent.action == Intent.ACTION_SEND -> intent.getStringExtra(Intent.EXTRA_TEXT)?.let { Incoming.Text(it) }
             intent.action == Intent.ACTION_VIEW && intent.scheme == "geo" -> Incoming.Text(intent.dataString.orEmpty())
             intent.action == Intent.ACTION_VIEW && intent.data != null -> Incoming.Gpx(intent.data!!)
@@ -64,9 +65,13 @@ class MainActivity : ComponentActivity() {
 
     sealed interface Incoming {
         data object OpenRecording : Incoming
+        data object OpenMap : Incoming
         data class Text(val text: String) : Incoming
         data class Gpx(val uri: android.net.Uri) : Incoming
     }
 
-    companion object { const val ACTION_OPEN_RECORDING = "com.perfecta.badiya.OPEN_RECORDING" }
+    companion object {
+        const val ACTION_OPEN_RECORDING = "com.perfecta.badiya.OPEN_RECORDING"
+        const val ACTION_OPEN_MAP = "com.perfecta.badiya.OPEN_MAP"
+    }
 }

@@ -5,12 +5,23 @@ struct PacksView: View {
     @EnvironmentObject var model: AppModel
     @StateObject private var regionsLive = Live<[RegionUi]>([])
     @StateObject private var attributionsLive = Live<[String]>([])
+    @State private var watching = Set<String>()
+    @State private var justReady: String?
 
     var body: some View {
         let regions = regionsLive.value
         let attributions = attributionsLive.value
         List {
             Text(L("packs_intro")).font(Typeface.body).foregroundStyle(Palette.ashLight).listRowBackground(Palette.night)
+            if let name = justReady {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(L("region_ready_title", name)).font(Typeface.name).foregroundStyle(Palette.turquoiseLight)
+                    Text(L("region_ready_body")).font(Typeface.body).foregroundStyle(Palette.ashLight)
+                    Button(L("close")) { justReady = nil }.buttonStyle(BigButtonStyle(kind: .outline, height: 40))
+                }
+                .padding(16).background(RoundedRectangle(cornerRadius: 14).fill(Palette.turquoise.opacity(0.14)))
+                .listRowBackground(Palette.night).listRowSeparator(.hidden)
+            }
             if regions.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(L("catalog_unavailable")).font(Typeface.name)
@@ -26,7 +37,7 @@ struct PacksView: View {
                             Text(ByteCountFormatter.string(fromByteCount: r.totalBytes, countStyle: .file)).font(Typeface.label).foregroundStyle(Palette.ash)
                         }
                         Spacer()
-                        if r.ready { Text(L("downloaded")).font(Typeface.label).foregroundStyle(Palette.turquoise) }
+                        if r.ready { Label(L("ready_offline"), systemImage: "checkmark").font(Typeface.label).foregroundStyle(Palette.turquoise) }
                     }
                     if r.downloading { ProgressLine(value: Double(r.doneBytes) / Double(max(r.totalBytes, 1)), color: Palette.turquoise) }
                     if r.failed { Text(L("download_failed")).font(Typeface.caption).foregroundStyle(Palette.saduLight) }
@@ -51,6 +62,11 @@ struct PacksView: View {
         .listStyle(.plain).scrollContentBackground(.hidden).background(Palette.night)
         .navigationTitle(L("map_packs"))
         .task { _ = sdk.refreshCatalog() }
+        .onChange(of: regions.map { "\($0.id):\($0.ready):\($0.downloading)" }) { _ in
+            // A region downloading while this screen is open has just finished: say so (PCK-05).
+            if let done = regions.first(where: { watching.contains($0.id) && $0.ready }) { justReady = done.name }
+            watching = Set(regions.filter { $0.downloading }.map(\.id)).union(watching.subtracting(regions.filter { $0.ready }.map(\.id)))
+        }
         .onAppear {
             regionsLive.start { sdk.watchRegions(onEach: $0) }
             attributionsLive.start { sdk.watchAttributions(onEach: $0) }

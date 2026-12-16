@@ -24,7 +24,7 @@ The coverage table appears in the run summary, and the packs are also kept as a 
 
 ## Add or change a region
 
-Edit `config/regions.json`. Each region needs an `id`, Arabic and English names, a `bbox` (west, south, east, north), the Geofabrik extract it falls in (`asia/gcc-states`, `asia/jordan`, …) and the GeoNames country codes. The first region, `riyadh-east`, is a placeholder until the field-test area is chosen.
+Edit `config/regions.json`. Each region needs an `id`, Arabic and English names, a `bbox` (west, south, east, north), the Geofabrik extract it falls in (`asia/gcc-states`, `asia/jordan`, …) and the GeoNames country codes. Regions are whole countries (Saudi Arabia, UAE, Bahrain, Qatar, Oman, Jordan). An optional `dem` block picks the terrain source (`glo30` or `glo90`), contour interval and contour max zoom; country-size regions use `glo90` to keep packs small.
 
 ## Run it locally
 
@@ -33,7 +33,7 @@ Needs Python 3.11+, Java 25 (for Planetiler 0.11.2), osmium-tool, GDAL, tippecan
 ```bash
 pip install -r requirements.txt
 make test                       # unit tests, no network
-make build REGION=riyadh-east   # downloads and builds one region into out/riyadh-east/
+make build REGION=bh   # downloads and builds one region into out/bh/
 make catalog BASE_URL=https://your-bucket-url
 ```
 

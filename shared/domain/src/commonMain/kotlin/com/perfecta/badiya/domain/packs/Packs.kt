@@ -37,6 +37,8 @@ data class RegionInfo(
 ) {
     fun contains(p: GeoPoint) = p.lon in bbox[0]..bbox[2] && p.lat in bbox[1]..bbox[3]
     val center: GeoPoint get() = GeoPoint((bbox[1] + bbox[3]) / 2, (bbox[0] + bbox[2]) / 2)
+    /** Box size in square degrees, used to prefer the most specific region. */
+    val boxArea: Double get() = (bbox[2] - bbox[0]) * (bbox[3] - bbox[1])
 }
 
 data class Catalog(val version: String, val generatedAt: String, val regions: List<RegionInfo>)
@@ -72,7 +74,8 @@ object PackPlanner {
 
     fun nearestRegion(regions: List<RegionInfo>, user: GeoPoint?): RegionInfo? {
         if (user == null) return regions.firstOrNull()
-        return regions.firstOrNull { it.contains(user) }
+        // Country boxes overlap (Bahrain and Jordan lie inside Saudi Arabia's box): the smallest box that contains the user wins.
+        return regions.filter { it.contains(user) }.minByOrNull { it.boxArea }
             ?: regions.minByOrNull { com.perfecta.badiya.domain.geo.Geo.distanceMeters(it.center, user) }
     }
 }

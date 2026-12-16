@@ -201,6 +201,12 @@
     <string name="downloading_progress">%1$s of %2$s</string>
     <string name="download_failed">Part of the pack failed. Press Finish download.</string>
     <string name="not_enough_space">Not enough storage on the device for this region.</string>
+    <string name="region_ready_title">%1$s map is ready</string>
+    <string name="region_ready_body">It now works offline, even in airplane mode.</string>
+    <string name="region_no_longer_listed">No longer listed; delete it to free space</string>
+    <string name="ready_offline">Ready offline</string>
+    <string name="open_map">Open the map</string>
+    <string name="update">Update</string>
     <string name="downloading_maps">Downloading maps</string>
     <string name="attributions">Data sources</string>
     <string name="catalog_version">Data version %1$s</string>

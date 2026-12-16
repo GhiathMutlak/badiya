@@ -97,11 +97,31 @@ class PackDownloadWorker(context: Context, params: WorkerParameters) : Coroutine
             }
             if (target.exists()) target.delete()
             if (!part.renameTo(target)) return@withContext fail(packId)
-            if (installer.onDownloaded(packId)) Result.success() else Result.failure()
+            if (!installer.onDownloaded(packId)) return@withContext Result.failure()
+            installer.completedRegion(packId)?.let { notifyReady(it) }
+            Result.success()
         } catch (e: java.io.IOException) {
             installer.onProgress(packId, part.length())
             if (runAttemptCount < 8) Result.retry() else fail(packId)
         }
+    }
+
+    /** Tells the user the region now works offline; tapping opens the map (PCK-05). */
+    private fun notifyReady(region: com.perfecta.badiya.domain.packs.RegionInfo) {
+        val ctx = applicationContext
+        val name = if (java.util.Locale.getDefault().language == "ar") region.nameAr else region.nameEn
+        val open = android.app.PendingIntent.getActivity(ctx, region.id.hashCode(),
+            android.content.Intent(ctx, com.perfecta.badiya.android.MainActivity::class.java)
+                .setAction(com.perfecta.badiya.android.MainActivity.ACTION_OPEN_MAP),
+            android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT)
+        val n = NotificationCompat.Builder(ctx, BadiyaApp.CHANNEL_DOWNLOADS)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(ctx.getString(R.string.region_ready_title, name))
+            .setContentText(ctx.getString(R.string.region_ready_body))
+            .setContentIntent(open)
+            .setAutoCancel(true)
+            .build()
+        try { androidx.core.app.NotificationManagerCompat.from(ctx).notify(region.id.hashCode(), n) } catch (_: SecurityException) { }
     }
 
     private suspend fun fail(packId: String): Result { installer.onFailed(packId); return Result.failure() }

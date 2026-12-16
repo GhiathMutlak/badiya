@@ -110,6 +110,7 @@ fun BadiyaRoot(incoming: MutableState<MainActivity.Incoming?>) {
         if (s?.onboardingDone != true) return@LaunchedEffect
         when (val i = incoming.value) {
             is MainActivity.Incoming.OpenRecording -> nav.navigate(Routes.RECORDING) { launchSingleTop = true }
+            is MainActivity.Incoming.OpenMap -> nav.navigate(Tab.MAP.route) { popUpTo(Tab.COMPASS.route); launchSingleTop = true }
             is MainActivity.Incoming.Text -> nav.navigate(Routes.coords(i.text))
             is MainActivity.Incoming.Gpx -> nav.navigate(Routes.TRACKS + "?import=${Uri.encode(i.uri.toString())}")
             null -> {}
@@ -173,7 +174,9 @@ private fun AppNavHost(nav: NavHostController, start: String) {
             TracksScreen(nav, e.arguments?.getString("import"))
         }
         composable(Routes.TRACK) { e -> TrackDetailScreen(nav, e.arguments!!.getString("id")!!) }
-        composable(Routes.PACKS) { PacksScreen(onBack = up) }
+        composable(Routes.PACKS) {
+            PacksScreen(onBack = up, onOpenMap = { nav.navigate(Tab.MAP.route) { popUpTo(Tab.COMPASS.route); launchSingleTop = true } })
+        }
         composable(Routes.SETTINGS) { SettingsScreen(nav) }
         composable(Routes.PLACE_EDIT, arguments = listOf(
             navArgument("id") { defaultValue = "" }, navArgument("lat") { defaultValue = "" }, navArgument("lon") { defaultValue = "" },

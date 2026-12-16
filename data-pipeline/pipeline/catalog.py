@@ -2,7 +2,11 @@
 
 This replaces an API server in the MVP (see the spec's Backend decision).
 
-Usage: python -m pipeline.catalog <version> <base-url>
+Usage: python -m pipeline.catalog <version> <base-url> [previous-catalog.json]
+
+With a previous catalog, regions that were not built in this run (or whose
+build failed) keep their previous entries, so a partial build never removes a
+country from the app. Regions no longer in config/regions.json are dropped.
 
 <base-url> is the folder holding this version's packs, e.g.
 https://github.com/<owner>/<repo>/releases/download/packs-<version>
@@ -30,9 +34,9 @@ PACKS = {
     "places_geonames.geojson": {"kind": "gazetteer-index", "pro": False, "license": "CC-BY-4.0",
                                 "attribution": "GeoNames (geonames.org), CC BY 4.0"},
     "contours.pmtiles": {"kind": "contours", "pro": False, "license": "Copernicus DEM licence",
-                         "attribution": "Copernicus DEM GLO-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA"},
+                         "attribution": "Copernicus DEM © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA"},
     "hillshade.pmtiles": {"kind": "hillshade", "pro": False, "license": "Copernicus DEM licence",
-                          "attribution": "Copernicus DEM GLO-30, provided under COPERNICUS by the European Union and ESA"},
+                          "attribution": "Copernicus DEM, provided under COPERNICUS by the European Union and ESA"},
     "imagery.pmtiles": {"kind": "imagery", "pro": True, "license": "Copernicus Sentinel data terms",
                         "attribution": "Contains modified Copernicus Sentinel data"},
 }
@@ -43,7 +47,8 @@ def asset_name(region_id: str, fname: str) -> str:
     return f"{region_id}--{fname}"
 
 
-def build(version: str, base_url: str, out_dir=OUT) -> dict:
+def build(version: str, base_url: str, out_dir=OUT, previous: dict | None = None) -> dict:
+    before = {r["id"]: r for r in (previous or {}).get("regions", [])}
     regions = []
     for r in load_regions()["regions"]:
         rdir = out_dir / r["id"]
@@ -62,13 +67,22 @@ def build(version: str, base_url: str, out_dir=OUT) -> dict:
         if packs:
             regions.append({"id": r["id"], "name_ar": r["name_ar"], "name_en": r["name_en"],
                             "bbox": r["bbox"], "packs": packs})
+        elif r["id"] in before:
+            # Not built this time: keep the packs already published, with today's names and box.
+            regions.append({**before[r["id"]], "name_ar": r["name_ar"], "name_en": r["name_en"], "bbox": r["bbox"]})
     return {"schema": 1, "version": version,
             "generated_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
             "regions": regions}
 
 
-def main(version: str, base_url: str) -> None:
-    cat = build(version, base_url)
+def main(version: str, base_url: str, previous_path: str | None = None) -> None:
+    previous = None
+    if previous_path:
+        try:
+            previous = json.loads(open(previous_path, encoding="utf-8").read())
+        except (OSError, ValueError):
+            print(f"catalog: no usable previous catalog at {previous_path}")
+    cat = build(version, base_url, previous=previous)
     (OUT / "catalog.json").write_text(json.dumps(cat, ensure_ascii=False, indent=2),
                                       encoding="utf-8")
     n = sum(len(r["packs"]) for r in cat["regions"])
@@ -76,4 +90,4 @@ def main(version: str, base_url: str) -> None:
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2])
+    main(sys.argv[1], sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else None)

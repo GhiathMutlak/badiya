@@ -1,12 +1,14 @@
 name: Build map packs
 
+# One job per country, in parallel, then one job that writes catalog.json and
+# publishes. A country whose build fails keeps its previously published packs.
 on:
   schedule:
     - cron: "17 2 3 * *"   # 02:17 UTC on the 3rd of every month
   workflow_dispatch:
     inputs:
       region:
-        description: "Build only this region id (empty = all regions in config/regions.json)"
+        description: "Build only these region ids, space-separated (empty = all regions in config/regions.json)"
         required: false
         default: ""
   # A change to the pipeline is proven by building and publishing real packs.
@@ -22,16 +24,45 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build:
+  plan:
     runs-on: ubuntu-latest
+    outputs:
+      regions: ${{ steps.list.outputs.regions }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: list
+        working-directory: data-pipeline
+        run: |
+          python3 - "${{ inputs.region }}" >> "$GITHUB_OUTPUT" <<'EOF'
+          import json, sys
+          from pipeline.common import load_regions
+          known = [r["id"] for r in load_regions()["regions"]]
+          asked = sys.argv[1].split() if len(sys.argv) > 1 else []
+          bad = [r for r in asked if r not in known]
+          if bad:
+              raise SystemExit(f"unknown region(s): {bad}; known: {known}")
+          print("regions=" + json.dumps(asked or known))
+          EOF
+
+  build:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      matrix:
+        region: ${{ fromJSON(needs.plan.outputs.regions) }}
     defaults:
       run:
         working-directory: data-pipeline
-    timeout-minutes: 300
-    env:
-      HAS_STORAGE: ${{ secrets.S3_BUCKET != '' }}
     steps:
       - uses: actions/checkout@v4
+
+      - name: Free disk space (country terrain needs room)
+        working-directory: /
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          df -h /
 
       - uses: actions/setup-python@v5
         with:
@@ -45,6 +76,7 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: stable
+          cache: false
 
       - name: Install tools
         run: |
@@ -63,38 +95,79 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: data-pipeline/data
-          key: data-${{ github.run_id }}
-          restore-keys: data-
+          key: data-${{ matrix.region }}-${{ github.run_id }}
+          restore-keys: data-${{ matrix.region }}-
 
-      - name: Build packs
-        run: |
-          if [ -n "${{ inputs.region }}" ]; then
-            REGIONS="${{ inputs.region }}"
-          else
-            REGIONS=$(python3 -c "from pipeline.common import load_regions; print(' '.join(r['id'] for r in load_regions()['regions']))")
-          fi
-          for r in $REGIONS; do
-            echo "::group::Region $r"
-            make build REGION="$r"
-            echo "::endgroup::"
-          done
+      - name: Build ${{ matrix.region }}
+        run: make build REGION="${{ matrix.region }}"
 
-      # Saved even when a later step fails, so a retry does not download everything again.
+      # Saved even when the build fails, so a retry does not download everything again.
       - name: Save downloads
         if: always()
         uses: actions/cache/save@v4
         with:
           path: data-pipeline/data
-          key: data-${{ github.run_id }}
+          key: data-${{ matrix.region }}-${{ github.run_id }}
+
+      - name: Pack sizes
+        run: |
+          echo "### ${{ matrix.region }}" >> "$GITHUB_STEP_SUMMARY"
+          ls -la out/${{ matrix.region }} | awk 'NR>1 {printf "- %s: %.1f MB\n", $9, $5/1048576}' >> "$GITHUB_STEP_SUMMARY"
+          cat out/${{ matrix.region }}/coverage.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+          touch out/.keep
+
+      # The .keep file makes the artifact keep the out/<region>/ folder, so the
+      # publish job can merge every country's artifact into one out/ tree.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: region-${{ matrix.region }}
+          path: |
+            data-pipeline/out/.keep
+            data-pipeline/out/${{ matrix.region }}/*.pmtiles
+            data-pipeline/out/${{ matrix.region }}/places_*.geojson
+            data-pipeline/out/${{ matrix.region }}/coverage.md
+          retention-days: 14
+
+  publish:
+    needs: [plan, build]
+    # Publish whatever built, even if some countries failed.
+    if: ${{ !cancelled() && needs.plan.result == 'success' }}
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: data-pipeline
+    env:
+      HAS_STORAGE: ${{ secrets.S3_BUCKET != '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: region-*
+          path: data-pipeline/out
+          merge-multiple: true
+
+      - name: Fetch the published catalog
+        run: |
+          curl -fsSL --retry 3 -o out/previous-catalog.json \
+            "https://github.com/${{ github.repository }}/releases/download/catalog/catalog.json" || echo "no previous catalog"
+          ls -R out | head -50
 
       - name: Write catalog
         env:
           PACKS_BASE_URL: ${{ secrets.PACKS_BASE_URL }}
         run: |
-          if [ -n "$PACKS_BASE_URL" ]; then make catalog BASE_URL="$PACKS_BASE_URL"; else make catalog REPO="${{ github.repository }}"; fi
-
-      - name: Coverage report in the run summary
-        run: cat out/*/coverage.md >> "$GITHUB_STEP_SUMMARY"
+          PREV=out/previous-catalog.json; [ -s "$PREV" ] || PREV=
+          if [ -n "$PACKS_BASE_URL" ]; then
+            make catalog BASE_URL="$PACKS_BASE_URL" PREVIOUS="$PREV"
+          else
+            make catalog REPO="${{ github.repository }}" PREVIOUS="$PREV"
+          fi
+          python3 -c "import json;c=json.load(open('out/catalog.json'));print({r['id']:round(sum(p['bytes'] for p in r['packs'])/1e6) for r in c['regions']},'MB')" | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Publish as GitHub release assets
         if: env.HAS_STORAGE != 'true'
@@ -111,14 +184,3 @@ jobs:
           S3_BUCKET: ${{ secrets.S3_BUCKET }}
           S3_ENDPOINT: ${{ secrets.S3_ENDPOINT }}
         run: make upload
-
-      - name: Keep the packs as a run artifact (always; the only output when no storage is set)
-        uses: actions/upload-artifact@v4
-        with:
-          name: packs-${{ github.run_number }}
-          path: |
-            data-pipeline/out/**/*.pmtiles
-            data-pipeline/out/**/places_*.geojson
-            data-pipeline/out/catalog.json
-            data-pipeline/out/**/coverage.md
-          retention-days: 30

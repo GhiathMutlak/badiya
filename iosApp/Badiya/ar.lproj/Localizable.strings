@@ -199,6 +199,12 @@
 "downloading_progress" = "%1$@ من %2$@";
 "download_failed" = "فشل تنزيل جزء من الحزمة. اضغط أكمل التنزيل.";
 "not_enough_space" = "لا توجد مساحة كافية على الجهاز لهذه المنطقة.";
+"region_ready_title" = "خريطة %1$@ جاهزة";
+"region_ready_body" = "تعمل الآن دون اتصال، حتى في وضع الطيران.";
+"region_no_longer_listed" = "لم تعد في القائمة؛ احذفها لتوفير المساحة";
+"ready_offline" = "جاهزة دون اتصال";
+"open_map" = "افتح الخريطة";
+"update" = "حدّث";
 "downloading_maps" = "تنزيل الخرائط";
 "attributions" = "مصادر البيانات";
 "catalog_version" = "إصدار البيانات %1$@";
