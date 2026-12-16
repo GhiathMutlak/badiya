@@ -87,14 +87,14 @@ def sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
-def download(url: str, dest: Path, overwrite: bool = False) -> Path | None:
+def download(url: str, dest: Path, overwrite: bool = False, tries: int = 6) -> Path | None:
     """Download url to dest. Returns None on HTTP 404 (e.g. an ocean DEM tile)."""
     dest.parent.mkdir(parents=True, exist_ok=True)
     if dest.exists() and not overwrite:
         return dest
     tmp = dest.with_suffix(dest.suffix + ".part")
     req = urllib.request.Request(url, headers={"User-Agent": "badiya-data-pipeline/1.0"})
-    for attempt in range(6):
+    for attempt in range(tries):
         try:
             with urllib.request.urlopen(req, timeout=120) as r, open(tmp, "wb") as f:
                 while chunk := r.read(1 << 20):
@@ -103,10 +103,10 @@ def download(url: str, dest: Path, overwrite: bool = False) -> Path | None:
         except urllib.error.HTTPError as e:
             if e.code == 404:
                 return None
-            if e.code < 500 and e.code != 429 or attempt == 5:
+            if e.code < 500 and e.code != 429 or attempt == tries - 1:
                 raise
         except (urllib.error.URLError, TimeoutError, ConnectionError):
-            if attempt == 5:
+            if attempt == tries - 1:
                 raise
         time.sleep(15 * (attempt + 1))
     tmp.rename(dest)

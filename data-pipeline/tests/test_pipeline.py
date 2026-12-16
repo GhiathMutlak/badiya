@@ -234,3 +234,31 @@ def test_gns_merge_fills_and_dedupes():
 def test_normalize_arabic():
     assert gns.normalize_ar("الرَّوضَة") == gns.normalize_ar("روضه")
     assert gns.normalize_ar("أبو  علي") == gns.normalize_ar("ابوعلي")
+
+
+def test_fetch_osm_falls_back_to_the_mirror(tmp_path, monkeypatch):
+    from pipeline import fetch_osm
+    calls = []
+
+    def fake_download(url, dest, overwrite=False, tries=6):
+        calls.append(url)
+        if "geofabrik" in url:
+            raise ConnectionError("refused")
+        dest.write_bytes(b"pbf")
+        return dest
+
+    merged = []
+    monkeypatch.setattr(fetch_osm, "download", fake_download)
+    monkeypatch.setattr(fetch_osm.subprocess, "run", lambda cmd, check: (merged.append(cmd), (tmp_path / "asia_gcc-states.osm.pbf").write_bytes(b"m")))
+    assert fetch_osm.main([str(tmp_path), "asia/gcc-states", "asia/jordan"]) == 0
+    assert (tmp_path / "asia_jordan.osm.pbf").read_bytes() == b"pbf"
+    assert merged and merged[0][:2] == ["osmium", "merge"] and len(merged[0]) == 2 + 6 + 3
+    # Geofabrik is tried once, then the mirror is used for everything else.
+    assert sum("geofabrik" in u for u in calls) == 1
+
+
+def test_fetch_osm_best_effort_stops_after_a_failure(tmp_path, monkeypatch):
+    from pipeline import fetch_osm
+    monkeypatch.setattr(fetch_osm, "download", lambda *a, **k: (_ for _ in ()).throw(ConnectionError("down")))
+    assert fetch_osm.main([str(tmp_path), "--best-effort", "asia/iran", "africa/egypt"]) == 0
+    assert fetch_osm.main([str(tmp_path), "asia/iran"]) == 1

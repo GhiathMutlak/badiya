@@ -61,6 +61,8 @@ jobs:
     needs: plan
     runs-on: ubuntu-latest
     steps:
+      # Checkout first: it cleans the workspace, which would delete a restored cache.
+      - uses: actions/checkout@v4
       - id: month
         run: echo "month=$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v4
@@ -69,29 +71,16 @@ jobs:
           key: osm-${{ steps.month.outputs.month }}-${{ needs.plan.outputs.extracts }} ${{ needs.plan.outputs.overview_extracts }}
           # A partial hit (e.g. last run's extracts) still saves downloads; files older than a month are refreshed below.
           restore-keys: osm-${{ steps.month.outputs.month }}-
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
       - name: Download extracts
         run: |
-          mkdir -p osm
-          fetch() {  # Geofabrik sometimes refuses CI runners for a while: keep trying for up to ~30 minutes.
-            curl -fL --retry 20 --retry-all-errors --retry-delay 90 --connect-timeout 30 -o "$2.part" "https://download.geofabrik.de/$1-latest.osm.pbf" \
-              && mv "$2.part" "$2"
-          }
-          for e in ${{ needs.plan.outputs.extracts }}; do
-            f="osm/$(echo "$e" | tr / _).osm.pbf"
-            [ -s "$f" ] && { echo "cached: $f"; continue; }
-            fetch "$e" "$f"
-          done
-          # The overview map can be built from the extracts that arrived; a missing one is not fatal.
-          # If Geofabrik refuses one, it is down for us: skip the rest instead of waiting on each.
-          down=
-          for e in ${{ needs.plan.outputs.overview_extracts }}; do
-            f="osm/$(echo "$e" | tr / _).osm.pbf"
-            [ -s "$f" ] && { echo "cached: $f"; continue; }
-            [ -n "$down" ] && { echo "::warning::overview extract $e skipped"; continue; }
-            curl -fL --retry 4 --retry-all-errors --retry-delay 60 --connect-timeout 30 -o "$f.part" \
-              "https://download.geofabrik.de/$e-latest.osm.pbf" && mv "$f.part" "$f" \
-              || { rm -f "$f.part"; down=1; echo "::warning::overview extract $e not downloaded"; }
-          done
+          sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
+          # Geofabrik first; if it refuses this runner, openstreetmap.fr country files merged with osmium.
+          (cd data-pipeline && python3 -m pipeline.fetch_osm ../osm ${{ needs.plan.outputs.extracts }})
+          # The overview map can be built from whatever arrives.
+          (cd data-pipeline && python3 -m pipeline.fetch_osm ../osm --best-effort ${{ needs.plan.outputs.overview_extracts }})
           ls -la osm
           # Two artifacts: the country jobs get only the extracts they need.
           mkdir -p osm-regions osm-overview
