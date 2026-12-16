@@ -51,8 +51,14 @@ def main(planetiler: str) -> None:
     for e in cfg["osm_extracts"]:
         p = extract_path(e)
         if not p.exists() or p.stat().st_size == 0:
-            download(GEOFABRIK.format(extract=e), p)
+            try:
+                download(GEOFABRIK.format(extract=e), p)
+            except Exception as err:  # noqa: BLE001 - build from what is there
+                print(f"overview: skipping {e}: {err}")
+                continue
         inputs.append(str(p))
+    if not inputs:
+        raise SystemExit("overview: no OSM extracts available")
     work = DATA / "overview"
     work.mkdir(parents=True, exist_ok=True)
     filtered = []

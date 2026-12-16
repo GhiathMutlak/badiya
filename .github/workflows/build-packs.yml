@@ -72,18 +72,26 @@ jobs:
       - name: Download extracts
         run: |
           mkdir -p osm
-          for e in ${{ needs.plan.outputs.extracts }} ${{ needs.plan.outputs.overview_extracts }}; do
+          fetch() {  # Geofabrik sometimes refuses CI runners for a while: keep trying for up to ~30 minutes.
+            curl -fL --retry 20 --retry-all-errors --retry-delay 90 --connect-timeout 30 -o "$2.part" "https://download.geofabrik.de/$1-latest.osm.pbf" \
+              && mv "$2.part" "$2"
+          }
+          for e in ${{ needs.plan.outputs.extracts }}; do
             f="osm/$(echo "$e" | tr / _).osm.pbf"
             [ -s "$f" ] && { echo "cached: $f"; continue; }
-            # Geofabrik sometimes refuses CI runners for a while: keep trying for up to ~40 minutes.
-            curl -fL --retry 25 --retry-all-errors --retry-delay 90 --connect-timeout 30 \
-              -o "$f" "https://download.geofabrik.de/$e-latest.osm.pbf"
+            fetch "$e" "$f"
+          done
+          # The overview map can be built from the extracts that arrived; a missing one is not fatal.
+          for e in ${{ needs.plan.outputs.overview_extracts }}; do
+            f="osm/$(echo "$e" | tr / _).osm.pbf"
+            [ -s "$f" ] && { echo "cached: $f"; continue; }
+            fetch "$e" "$f" || { rm -f "$f.part"; echo "::warning::overview extract $e not downloaded"; }
           done
           ls -la osm
           # Two artifacts: the country jobs get only the extracts they need.
           mkdir -p osm-regions osm-overview
           for e in ${{ needs.plan.outputs.extracts }}; do f="$(echo "$e" | tr / _).osm.pbf"; ln "osm/$f" "osm-regions/$f"; done
-          for e in ${{ needs.plan.outputs.overview_extracts }}; do f="$(echo "$e" | tr / _).osm.pbf"; ln "osm/$f" "osm-overview/$f"; done
+          for e in ${{ needs.plan.outputs.overview_extracts }}; do f="$(echo "$e" | tr / _).osm.pbf"; [ -s "osm/$f" ] && ln "osm/$f" "osm-overview/$f"; done
           touch osm-regions/.keep osm-overview/.keep
       - uses: actions/upload-artifact@v4
         with:
