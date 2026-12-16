@@ -210,6 +210,7 @@
 "map_offer_offline" = "This area's detail isn't on your phone yet.";
 "map_offer_preview" = "You're seeing it online. It won't show without a connection until you download it.";
 "online_preview" = "Online preview";
+"open_in_other_app" = "Open in another app";
 "download_size" = "Download (%1$@)";
 "layer_online_preview" = "Preview regions not downloaded";
 "layer_online_preview_note" = "Only when online. Uses data and isn't saved for offline use.";

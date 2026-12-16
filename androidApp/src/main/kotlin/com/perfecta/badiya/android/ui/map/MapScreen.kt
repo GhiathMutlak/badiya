@@ -406,6 +406,13 @@ private fun PlaceSheet(s: Selection, here: GeoPoint?, heading: Double?, vm: MapV
                 context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))
             }, Modifier.weight(1f), kind = ButtonKind.OUTLINE)
         }
+        // Any maps app on the phone (geo: URI), for example to send the point to a driver.
+        Text(stringResource(R.string.open_in_other_app), style = Type.label.copy(color = Badiya.TurquoiseLight),
+            modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable {
+                val label = android.net.Uri.encode(s.name.ifEmpty { CoordinateFormatter.format(s.point, CoordinateFormat.DECIMAL) })
+                val uri = android.net.Uri.parse("geo:${s.point.lat},${s.point.lon}?q=${s.point.lat},${s.point.lon}($label)")
+                runCatching { context.startActivity(Intent.createChooser(Intent(Intent.ACTION_VIEW, uri), null)) }
+            }.padding(vertical = 8.dp, horizontal = 4.dp))
     }
 }
 

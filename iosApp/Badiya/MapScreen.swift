@@ -80,10 +80,10 @@ struct BadiyaMapView: UIViewRepresentable {
         @objc func tapped(_ g: UITapGestureRecognizer) {
             guard let map = g.view as? MLNMapView, let style = map.style else { return }
             let pt = g.location(in: map)
-            let ids = Set(style.layers.map(\.identifier).filter { $0.hasPrefix("landmarks-") || $0.hasPrefix("gazetteer-") || $0.hasPrefix("user-places-") })
+            let ids = Set(style.layers.map(\.identifier).filter { $0.hasPrefix("landmarks-") || $0.hasPrefix("gazetteer-") || $0.hasPrefix("user-places-") || $0.hasPrefix("park-label-") })
             let rect = CGRect(x: pt.x - 22, y: pt.y - 22, width: 44, height: 44)
             if let f = map.visibleFeatures(in: rect, styleLayerIdentifiers: ids).first {
-                let name = (f.attribute(forKey: "name_ar") ?? f.attribute(forKey: "name")) as? String ?? ""
+                let name = (f.attribute(forKey: "name_ar") ?? f.attribute(forKey: "name:ar") ?? f.attribute(forKey: "name")) as? String ?? ""
                 parent.onTap(MapTap(lat: f.coordinate.latitude, lon: f.coordinate.longitude, name: name,
                                     kind: f.attribute(forKey: "kind") as? String, placeId: f.attribute(forKey: "place_id") as? String))
             } else {
@@ -302,6 +302,10 @@ struct PlaceSheet: View {
                 ShareLink(item: "\(tap.name)\n\(String(format: "%.5f, %.5f", tap.lat, tap.lon))") { Text(L("share")) }
                     .buttonStyle(BigButtonStyle(kind: .outline))
             }
+            Button(L("open_in_other_app")) {
+                let q = tap.name.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
+                if let url = URL(string: String(format: "maps://?ll=%.6f,%.6f&q=%@", tap.lat, tap.lon, q)) { UIApplication.shared.open(url) }
+            }.font(Typeface.label).foregroundStyle(Palette.turquoiseLight)
         }
         .padding(.horizontal, 20).padding(.top, 10).padding(.bottom, 18)
         .background(UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28).fill(Palette.night).ignoresSafeArea(edges: .bottom))

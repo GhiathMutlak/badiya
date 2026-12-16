@@ -108,7 +108,7 @@ fun BadiyaMap(
                 tap(hit?.let { f ->
                     val p = (f.geometry() as? Point)?.let { GeoPoint(it.latitude(), it.longitude()) } ?: GeoPoint(ll.latitude, ll.longitude)
                     fun prop(k: String) = if (f.hasProperty(k) && !f.getProperty(k).isJsonNull) f.getStringProperty(k) else null
-                    MapTap(p, prop("name_ar") ?: prop("name"), prop("kind"), prop("place_id"), prop("source"))
+                    MapTap(p, prop("name_ar") ?: prop("name:ar") ?: prop("name"), prop("kind") ?: prop("class"), prop("place_id"), prop("source"))
                 })
                 true
             }

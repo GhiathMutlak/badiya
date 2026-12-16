@@ -240,6 +240,7 @@ S = {
     "map_offer_preview": ("تراها الآن عبر الإنترنت، ولن تظهر دون اتصال حتى تنزّلها.",
                           "You're seeing it online. It won't show without a connection until you download it."),
     "online_preview": ("معاينة عبر الإنترنت", "Online preview"),
+    "open_in_other_app": ("افتح في تطبيق آخر", "Open in another app"),
     "download_size": ("نزّل (%1$s)", "Download (%1$s)"),
     "layer_online_preview": ("معاينة المناطق غير المنزّلة", "Preview regions not downloaded"),
     "layer_online_preview_note": ("عند الاتصال فقط. تستهلك البيانات ولا تُحفظ دون اتصال.",

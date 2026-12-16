@@ -41,7 +41,7 @@ object MapStyle {
     const val NAV = "nav"
     const val TRACK = "track"
     /** Layer id prefixes that can be tapped to open a place. */
-    val TAPPABLE = listOf("landmarks-", "gazetteer-", "user-places-")
+    val TAPPABLE = listOf("landmarks-", "gazetteer-", "user-places-", "park-label-")
 
     private const val FONT = "Noto Sans Regular"
     private const val FONT_BOLD = "Noto Sans Medium"
@@ -216,6 +216,9 @@ object MapStyle {
         add(layer(id("water"), "fill", src, "water", paint = mapOf("fill-color" to s("#1D3556"))))
         add(layer(id("waterway"), "line", src, "waterway", paint = mapOf("line-color" to s("#24486A"),
             "line-width" to arr("interpolate", arr("linear"), arr("zoom"), 8, 1, 14, 5))))
+        // Nature reserves and protected areas: a dashed edge and a tappable name.
+        add(layer(id("park-line"), "line", src, "park", minzoom = 6, filter = arr("==", arr("geometry-type"), "Polygon"),
+            paint = mapOf("line-color" to s("#3A476A"), "line-width" to JsonPrimitive(1), "line-dasharray" to arr(2, 2))))
         add(layer(id("boundary-province"), "line", src, "boundary",
             filter = arr("all", arr("==", arr("get", "admin_level"), 4), arr("!=", arr("get", "maritime"), 1)),
             paint = mapOf("line-color" to s("#4A5678"), "line-width" to JsonPrimitive(0.8), "line-dasharray" to arr(3, 2))))
@@ -240,6 +243,9 @@ object MapStyle {
         add(layer(id("peak"), "symbol", src, "mountain_peak", minzoom = 10, layout = mapOf("text-field" to name(lang),
             "text-font" to arr(FONT), "text-size" to JsonPrimitive(11), "text-offset" to arr(0, 0.6), "text-anchor" to s("top")),
             paint = mapOf("text-color" to s("#C9B48E"), "text-halo-color" to s("#1A2440"), "text-halo-width" to JsonPrimitive(1.2))))
+        add(layer(id("park-label"), "symbol", src, "park", minzoom = 7, filter = arr("==", arr("geometry-type"), "Point"),
+            layout = mapOf("text-field" to name(lang), "text-font" to arr(FONT), "text-size" to JsonPrimitive(11), "text-max-width" to JsonPrimitive(8)),
+            paint = mapOf("text-color" to s("#9AA3BA"), "text-halo-color" to s("#1A2440"), "text-halo-width" to JsonPrimitive(1.2))))
         add(layer(id("place"), "symbol", src, "place", layout = mapOf("text-field" to name(lang), "text-font" to arr(FONT_BOLD),
             "text-size" to arr("match", arr("get", "class"), "country", 15, "state", 12, "city", 16, "town", 14, 12)),
             paint = mapOf("text-color" to arr("match", arr("get", "class"), arr("country", "state"), "#C9CEDC", "#EEF0F5"),
