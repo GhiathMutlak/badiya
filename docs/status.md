@@ -1,6 +1,6 @@
 # Status
 
-As of 2026-12-16. Update this file whenever something lands, gets tested in the field, or is found broken.
+As of 2026-12-17. Update this file whenever something lands, gets tested in the field, or is found broken.
 
 ## Built and passing CI
 
@@ -11,13 +11,15 @@ As of 2026-12-16. Update this file whenever something lands, gets tested in the 
 | SDK (Koin, MapStyle, LocationHub, Presenters, iOS bridge) | Done | `shared/sdk` tests, `MapStyleTest` |
 | Android app, all screens | Built | CI `assembleDebug`; Robolectric screenshots of 13 screens on the `screenshots` branch |
 | iOS app, all screens | Builds and links | CI macOS job: `BadiyaKit.xcframework` and the Xcode simulator build |
-| Data pipeline | Working; builds one pack set per country in parallel jobs | Runs 49732944207 and 49738155761 published all six countries (catalog 2026.12, 16 Dec 2026). Totals: Saudi Arabia 1.17 GB (hillshade 373 MB, contours 358 MB, base 346 MB), Oman 256 MB, UAE 132 MB, Jordan 116 MB, Qatar 42 MB, Bahrain 9 MB. Range requests work. The old test region `riyadh-east` is no longer in the catalog; the app offers to delete it |
+| Data pipeline | Working: ten regions in parallel jobs, the overview map, catalog with countries and outlines | Run 49929897760 (17 Dec 2026) published catalog 2026.12: Saudi Arabia in five parts (north 203 MB, centre 160 MB, east 135 MB, west 140 MB, south 108 MB; 746 MB in all, was 1.17 GB), UAE 132 MB, Oman 260 MB, Jordan 117 MB, Qatar 42 MB, Bahrain 9 MB; overview map 6.7 MB with Arabic names, sand, borders and reserves. Wikidata filled only a few dozen Arabic names per region; NGA GNS is unreachable from GitHub runners (see decisions, open issues) |
+| Map before a download (MAP-10..13) | Built on both platforms; shared logic tested | Overview map bundled at build time, online preview, download offer card (screenshots 14 and 15), regions tinted, packs grouped by country, tappable reserves, open in another app. Not yet seen on a phone |
 
 ## Field-test findings
 
 | Date | Finding | State |
 |---|---|---|
 | 2026-12-16 | Map tab crashed after a region download: `MapLibreConfigurationException`, MapView created before `MapLibre.getInstance` | Fixed: `MapLibre.getInstance(this)` in `BadiyaApp.onCreate` |
+| 2026-12-17 | Competitor recording: the map is empty before a download, and Saudi Arabia is one 1.17 GB download | Done: overview map, online preview, download offer on the map, Saudi Arabia in five parts |
 | 2026-12-16 | Nothing told the user a region download had finished | Fixed: Android notification "<country> map is ready" (tap opens the map), a banner on the packs screen, "Ready offline" on the region card with an Open the map button; banner on iOS too |
 
 ## Never tested yet (highest risk first)
