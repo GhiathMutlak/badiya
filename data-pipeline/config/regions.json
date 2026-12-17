@@ -1,91 +1,493 @@
 {
   "version_prefix": "v1",
-  "_comment": "Regions the app downloads. Small countries are one region; Saudi Arabia is five, each a group of whole provinces (admin_areas = ISO 3166-2 codes, cut from OSM boundaries by pipeline.areas). bbox = [west, south, east, north], a generous box used when a region has no outline. dem: glo90 (90 m) keeps big terrain packs small; glo30 suits small regions.",
+  "_comment": "Regions the app downloads. Small countries are one region; Saudi Arabia is five and Egypt four, each a group of whole provinces (admin_areas = ISO 3166-2 codes, cut from OSM boundaries by pipeline.areas). bbox = [west, south, east, north], a generous box used when a region has no outline. dem: glo90 (90 m) keeps big terrain packs small; glo30 suits small regions.",
   "countries": {
-    "sa": {"name_ar": "السعودية", "name_en": "Saudi Arabia"},
-    "ae": {"name_ar": "الإمارات", "name_en": "United Arab Emirates"},
-    "bh": {"name_ar": "البحرين", "name_en": "Bahrain"},
-    "qa": {"name_ar": "قطر", "name_en": "Qatar"},
-    "om": {"name_ar": "عُمان", "name_en": "Oman"},
-    "jo": {"name_ar": "الأردن", "name_en": "Jordan"}
+    "sa": {
+      "name_ar": "السعودية",
+      "name_en": "Saudi Arabia"
+    },
+    "ae": {
+      "name_ar": "الإمارات",
+      "name_en": "United Arab Emirates"
+    },
+    "bh": {
+      "name_ar": "البحرين",
+      "name_en": "Bahrain"
+    },
+    "qa": {
+      "name_ar": "قطر",
+      "name_en": "Qatar"
+    },
+    "om": {
+      "name_ar": "عُمان",
+      "name_en": "Oman"
+    },
+    "jo": {
+      "name_ar": "الأردن",
+      "name_en": "Jordan"
+    },
+    "sy": {
+      "name_ar": "سوريا",
+      "name_en": "Syria"
+    },
+    "lb": {
+      "name_ar": "لبنان",
+      "name_en": "Lebanon"
+    },
+    "eg": {
+      "name_ar": "مصر",
+      "name_en": "Egypt"
+    }
   },
   "regions": [
     {
-      "id": "sa-n", "country": "sa", "name_ar": "شمال السعودية", "name_en": "Northern Saudi Arabia",
-      "areas_ar": "تبوك، الجوف، الحدود الشمالية، حائل", "areas_en": "Tabuk, Al Jawf, Northern Borders, Hail",
-      "admin_areas": ["SA-07", "SA-12", "SA-08", "SA-06"],
-      "bbox": [34.4, 24.8, 44.9, 32.2],
-      "osm_extract": "asia/gcc-states", "geonames_countries": ["SA"], "imagery": false,
-      "dem": {"source": "glo90", "interval": 50, "contour_maxzoom": 12}
+      "id": "sa-n",
+      "country": "sa",
+      "name_ar": "شمال السعودية",
+      "name_en": "Northern Saudi Arabia",
+      "areas_ar": "تبوك، الجوف، الحدود الشمالية، حائل",
+      "areas_en": "Tabuk, Al Jawf, Northern Borders, Hail",
+      "admin_areas": [
+        "SA-07",
+        "SA-12",
+        "SA-08",
+        "SA-06"
+      ],
+      "bbox": [
+        34.4,
+        24.8,
+        44.9,
+        32.2
+      ],
+      "osm_extract": "asia/gcc-states",
+      "geonames_countries": [
+        "SA"
+      ],
+      "imagery": false,
+      "dem": {
+        "source": "glo90",
+        "interval": 50,
+        "contour_maxzoom": 12
+      }
     },
     {
-      "id": "sa-c", "country": "sa", "name_ar": "وسط السعودية", "name_en": "Central Saudi Arabia",
-      "areas_ar": "الرياض، القصيم", "areas_en": "Riyadh, Al Qassim",
-      "admin_areas": ["SA-01", "SA-05"],
-      "bbox": [41.0, 18.5, 51.6, 28.8],
-      "osm_extract": "asia/gcc-states", "geonames_countries": ["SA"], "imagery": false,
-      "dem": {"source": "glo90", "interval": 50, "contour_maxzoom": 12}
+      "id": "sa-c",
+      "country": "sa",
+      "name_ar": "وسط السعودية",
+      "name_en": "Central Saudi Arabia",
+      "areas_ar": "الرياض، القصيم",
+      "areas_en": "Riyadh, Al Qassim",
+      "admin_areas": [
+        "SA-01",
+        "SA-05"
+      ],
+      "bbox": [
+        41.0,
+        18.5,
+        51.6,
+        28.8
+      ],
+      "osm_extract": "asia/gcc-states",
+      "geonames_countries": [
+        "SA"
+      ],
+      "imagery": false,
+      "dem": {
+        "source": "glo90",
+        "interval": 50,
+        "contour_maxzoom": 12
+      }
     },
     {
-      "id": "sa-e", "country": "sa", "name_ar": "شرق السعودية", "name_en": "Eastern Saudi Arabia",
-      "areas_ar": "المنطقة الشرقية", "areas_en": "Eastern Province",
-      "admin_areas": ["SA-04"],
-      "bbox": [44.0, 16.9, 55.7, 28.6],
-      "osm_extract": "asia/gcc-states", "geonames_countries": ["SA"], "imagery": false,
-      "dem": {"source": "glo90", "interval": 50, "contour_maxzoom": 12}
+      "id": "sa-e",
+      "country": "sa",
+      "name_ar": "شرق السعودية",
+      "name_en": "Eastern Saudi Arabia",
+      "areas_ar": "المنطقة الشرقية",
+      "areas_en": "Eastern Province",
+      "admin_areas": [
+        "SA-04"
+      ],
+      "bbox": [
+        44.0,
+        16.9,
+        55.7,
+        28.6
+      ],
+      "osm_extract": "asia/gcc-states",
+      "geonames_countries": [
+        "SA"
+      ],
+      "imagery": false,
+      "dem": {
+        "source": "glo90",
+        "interval": 50,
+        "contour_maxzoom": 12
+      }
     },
     {
-      "id": "sa-w", "country": "sa", "name_ar": "غرب السعودية", "name_en": "Western Saudi Arabia",
-      "areas_ar": "مكة المكرمة، المدينة المنورة", "areas_en": "Makkah, Madinah",
-      "admin_areas": ["SA-02", "SA-03"],
-      "bbox": [36.0, 18.4, 44.3, 27.4],
-      "osm_extract": "asia/gcc-states", "geonames_countries": ["SA"], "imagery": false,
-      "dem": {"source": "glo90", "interval": 50, "contour_maxzoom": 12}
+      "id": "sa-w",
+      "country": "sa",
+      "name_ar": "غرب السعودية",
+      "name_en": "Western Saudi Arabia",
+      "areas_ar": "مكة المكرمة، المدينة المنورة",
+      "areas_en": "Makkah, Madinah",
+      "admin_areas": [
+        "SA-02",
+        "SA-03"
+      ],
+      "bbox": [
+        36.0,
+        18.4,
+        44.3,
+        27.4
+      ],
+      "osm_extract": "asia/gcc-states",
+      "geonames_countries": [
+        "SA"
+      ],
+      "imagery": false,
+      "dem": {
+        "source": "glo90",
+        "interval": 50,
+        "contour_maxzoom": 12
+      }
     },
     {
-      "id": "sa-s", "country": "sa", "name_ar": "جنوب السعودية", "name_en": "Southern Saudi Arabia",
-      "areas_ar": "عسير، الباحة، جازان، نجران", "areas_en": "Asir, Al Bahah, Jazan, Najran",
-      "admin_areas": ["SA-14", "SA-11", "SA-09", "SA-10"],
-      "bbox": [41.3, 16.3, 52.0, 21.6],
-      "osm_extract": "asia/gcc-states", "geonames_countries": ["SA"], "imagery": false,
-      "dem": {"source": "glo90", "interval": 50, "contour_maxzoom": 12}
+      "id": "sa-s",
+      "country": "sa",
+      "name_ar": "جنوب السعودية",
+      "name_en": "Southern Saudi Arabia",
+      "areas_ar": "عسير، الباحة، جازان، نجران",
+      "areas_en": "Asir, Al Bahah, Jazan, Najran",
+      "admin_areas": [
+        "SA-14",
+        "SA-11",
+        "SA-09",
+        "SA-10"
+      ],
+      "bbox": [
+        41.3,
+        16.3,
+        52.0,
+        21.6
+      ],
+      "osm_extract": "asia/gcc-states",
+      "geonames_countries": [
+        "SA"
+      ],
+      "imagery": false,
+      "dem": {
+        "source": "glo90",
+        "interval": 50,
+        "contour_maxzoom": 12
+      }
     },
     {
-      "id": "ae", "country": "ae", "name_ar": "الإمارات", "name_en": "United Arab Emirates",
-      "bbox": [51.5, 22.6, 56.4, 26.1],
-      "osm_extract": "asia/gcc-states", "geonames_countries": ["AE"], "imagery": false,
-      "dem": {"source": "glo90", "interval": 25, "contour_maxzoom": 13}
+      "id": "ae",
+      "country": "ae",
+      "name_ar": "الإمارات",
+      "name_en": "United Arab Emirates",
+      "bbox": [
+        51.5,
+        22.6,
+        56.4,
+        26.1
+      ],
+      "osm_extract": "asia/gcc-states",
+      "geonames_countries": [
+        "AE"
+      ],
+      "imagery": false,
+      "dem": {
+        "source": "glo90",
+        "interval": 25,
+        "contour_maxzoom": 13
+      }
     },
     {
-      "id": "bh", "country": "bh", "name_ar": "البحرين", "name_en": "Bahrain",
-      "bbox": [50.3, 25.5, 50.9, 26.4],
-      "osm_extract": "asia/gcc-states", "geonames_countries": ["BH"], "imagery": false,
-      "dem": {"source": "glo30", "interval": 10, "contour_maxzoom": 14}
+      "id": "bh",
+      "country": "bh",
+      "name_ar": "البحرين",
+      "name_en": "Bahrain",
+      "bbox": [
+        50.3,
+        25.5,
+        50.9,
+        26.4
+      ],
+      "osm_extract": "asia/gcc-states",
+      "geonames_countries": [
+        "BH"
+      ],
+      "imagery": false,
+      "dem": {
+        "source": "glo30",
+        "interval": 10,
+        "contour_maxzoom": 14
+      }
     },
     {
-      "id": "qa", "country": "qa", "name_ar": "قطر", "name_en": "Qatar",
-      "bbox": [50.7, 24.4, 51.7, 26.2],
-      "osm_extract": "asia/gcc-states", "geonames_countries": ["QA"], "imagery": false,
-      "dem": {"source": "glo30", "interval": 10, "contour_maxzoom": 14}
+      "id": "qa",
+      "country": "qa",
+      "name_ar": "قطر",
+      "name_en": "Qatar",
+      "bbox": [
+        50.7,
+        24.4,
+        51.7,
+        26.2
+      ],
+      "osm_extract": "asia/gcc-states",
+      "geonames_countries": [
+        "QA"
+      ],
+      "imagery": false,
+      "dem": {
+        "source": "glo30",
+        "interval": 10,
+        "contour_maxzoom": 14
+      }
     },
     {
-      "id": "om", "country": "om", "name_ar": "عُمان", "name_en": "Oman",
-      "bbox": [51.9, 16.6, 59.9, 26.4],
-      "osm_extract": "asia/gcc-states", "geonames_countries": ["OM"], "imagery": false,
-      "dem": {"source": "glo90", "interval": 50, "contour_maxzoom": 12}
+      "id": "om",
+      "country": "om",
+      "name_ar": "عُمان",
+      "name_en": "Oman",
+      "bbox": [
+        51.9,
+        16.6,
+        59.9,
+        26.4
+      ],
+      "osm_extract": "asia/gcc-states",
+      "geonames_countries": [
+        "OM"
+      ],
+      "imagery": false,
+      "dem": {
+        "source": "glo90",
+        "interval": 50,
+        "contour_maxzoom": 12
+      }
     },
     {
-      "id": "jo", "country": "jo", "name_ar": "الأردن", "name_en": "Jordan",
-      "bbox": [34.9, 29.1, 39.3, 33.4],
-      "osm_extract": "asia/jordan", "geonames_countries": ["JO"], "imagery": false,
-      "dem": {"source": "glo90", "interval": 25, "contour_maxzoom": 13}
+      "id": "jo",
+      "country": "jo",
+      "name_ar": "الأردن",
+      "name_en": "Jordan",
+      "bbox": [
+        34.9,
+        29.1,
+        39.3,
+        33.4
+      ],
+      "osm_extract": "asia/jordan",
+      "geonames_countries": [
+        "JO"
+      ],
+      "imagery": false,
+      "dem": {
+        "source": "glo90",
+        "interval": 25,
+        "contour_maxzoom": 13
+      }
+    },
+    {
+      "id": "sy",
+      "country": "sy",
+      "name_ar": "سوريا",
+      "name_en": "Syria",
+      "bbox": [
+        35.6,
+        32.3,
+        42.4,
+        37.4
+      ],
+      "osm_extract": "asia/syria",
+      "geonames_countries": [
+        "SY"
+      ],
+      "imagery": false,
+      "dem": {
+        "source": "glo90",
+        "interval": 25,
+        "contour_maxzoom": 13
+      }
+    },
+    {
+      "id": "lb",
+      "country": "lb",
+      "name_ar": "لبنان",
+      "name_en": "Lebanon",
+      "bbox": [
+        35.0,
+        33.0,
+        36.7,
+        34.75
+      ],
+      "osm_extract": "asia/lebanon",
+      "geonames_countries": [
+        "LB"
+      ],
+      "imagery": false,
+      "dem": {
+        "source": "glo30",
+        "interval": 20,
+        "contour_maxzoom": 14
+      }
+    },
+    {
+      "id": "eg-sinai",
+      "name_ar": "سيناء والقناة",
+      "name_en": "Sinai and the Canal",
+      "areas_ar": "شمال سيناء، جنوب سيناء، السويس، الإسماعيلية، بورسعيد",
+      "areas_en": "North Sinai, South Sinai, Suez, Ismailia, Port Said",
+      "admin_areas": [
+        "EG-SIN",
+        "EG-JS",
+        "EG-SUZ",
+        "EG-IS",
+        "EG-PTS"
+      ],
+      "bbox": [
+        31.9,
+        27.6,
+        34.95,
+        31.35
+      ],
+      "country": "eg",
+      "osm_extract": "africa/egypt",
+      "geonames_countries": [
+        "EG"
+      ],
+      "imagery": false,
+      "dem": {
+        "source": "glo90",
+        "interval": 50,
+        "contour_maxzoom": 12
+      }
+    },
+    {
+      "id": "eg-west",
+      "name_ar": "الصحراء الغربية",
+      "name_en": "Western Desert",
+      "areas_ar": "مطروح، الوادي الجديد",
+      "areas_en": "Matrouh, New Valley",
+      "admin_areas": [
+        "EG-MT",
+        "EG-WAD"
+      ],
+      "bbox": [
+        24.6,
+        21.9,
+        32.0,
+        31.7
+      ],
+      "country": "eg",
+      "osm_extract": "africa/egypt",
+      "geonames_countries": [
+        "EG"
+      ],
+      "imagery": false,
+      "dem": {
+        "source": "glo90",
+        "interval": 50,
+        "contour_maxzoom": 12
+      }
+    },
+    {
+      "id": "eg-north",
+      "name_ar": "القاهرة والدلتا",
+      "name_en": "Cairo and the Delta",
+      "areas_ar": "القاهرة، الجيزة، الإسكندرية، الدلتا، الفيوم، بني سويف",
+      "areas_en": "Cairo, Giza, Alexandria, the Delta, Faiyum, Beni Suef",
+      "admin_areas": [
+        "EG-C",
+        "EG-GZ",
+        "EG-KB",
+        "EG-ALX",
+        "EG-BH",
+        "EG-KFS",
+        "EG-GH",
+        "EG-MNF",
+        "EG-DK",
+        "EG-DT",
+        "EG-SHR",
+        "EG-FYM",
+        "EG-BNS"
+      ],
+      "bbox": [
+        28.0,
+        27.6,
+        32.4,
+        31.7
+      ],
+      "country": "eg",
+      "osm_extract": "africa/egypt",
+      "geonames_countries": [
+        "EG"
+      ],
+      "imagery": false,
+      "dem": {
+        "source": "glo90",
+        "interval": 50,
+        "contour_maxzoom": 12
+      }
+    },
+    {
+      "id": "eg-south",
+      "name_ar": "الصعيد والبحر الأحمر",
+      "name_en": "Upper Egypt and the Red Sea",
+      "areas_ar": "المنيا، أسيوط، سوهاج، قنا، الأقصر، أسوان، البحر الأحمر",
+      "areas_en": "Minya, Asyut, Sohag, Qena, Luxor, Aswan, Red Sea",
+      "admin_areas": [
+        "EG-MN",
+        "EG-AST",
+        "EG-SHG",
+        "EG-KN",
+        "EG-LX",
+        "EG-ASN",
+        "EG-BA"
+      ],
+      "bbox": [
+        29.5,
+        21.9,
+        36.95,
+        29.6
+      ],
+      "country": "eg",
+      "osm_extract": "africa/egypt",
+      "geonames_countries": [
+        "EG"
+      ],
+      "imagery": false,
+      "dem": {
+        "source": "glo90",
+        "interval": 50,
+        "contour_maxzoom": 12
+      }
     }
   ],
   "overview": {
     "_comment": "One low-zoom map of the whole area, bundled in the apps so the map is never empty. OSM only (ODbL).",
-    "bbox": [24.0, 11.5, 63.5, 38.5],
+    "bbox": [
+      24.0,
+      11.5,
+      63.5,
+      38.5
+    ],
     "maxzoom": 8,
-    "osm_extracts": ["asia/gcc-states", "asia/yemen", "asia/iraq", "asia/syria", "asia/jordan", "asia/lebanon",
-                     "asia/israel-and-palestine", "asia/iran", "africa/egypt"]
+    "osm_extracts": [
+      "asia/gcc-states",
+      "asia/yemen",
+      "asia/iraq",
+      "asia/syria",
+      "asia/jordan",
+      "asia/lebanon",
+      "asia/israel-and-palestine",
+      "asia/iran",
+      "africa/egypt"
+    ]
   }
 }

@@ -202,6 +202,12 @@ struct MapScreen: View {
                               focus: focus, onTap: { selection = $0 })
                     .ignoresSafeArea(edges: .top)
             }
+            // A night band behind the status bar so the clock and icons stay readable over the map.
+            VStack(spacing: 0) {
+                LinearGradient(colors: [Palette.night, Palette.night.opacity(0.0)], startPoint: .top, endPoint: .bottom)
+                    .frame(height: 24).ignoresSafeArea(edges: .top)
+                Spacer()
+            }.allowsHitTesting(false)
             VStack(spacing: 10) {
                 Button { searching = true } label: {
                     HStack(spacing: 12) {

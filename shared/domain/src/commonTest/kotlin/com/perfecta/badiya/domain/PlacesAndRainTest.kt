@@ -51,4 +51,18 @@ class PlacesAndRainTest {
         assertEquals(15.0, areas[1].totalMm, 0.01)
         assertEquals(2, areas[1].daysAgo)
     }
+
+    @Test fun arabicReadersSeeOnlyArabicNames() {
+        val t = kotlin.time.Instant.fromEpochSeconds(0)
+        fun pl(id: String, name: String, ar: String? = null, src: com.perfecta.badiya.domain.places.PlaceSource = com.perfecta.badiya.domain.places.PlaceSource.GEONAMES) =
+            com.perfecta.badiya.domain.places.Place(id, name, ar, null, com.perfecta.badiya.domain.places.PlaceKind.WADI,
+                com.perfecta.badiya.domain.geo.GeoPoint(24.0, 46.0), src, createdAt = t)
+        val all = listOf(pl("1", "Wādī Siday‘ Abū Ghadīr"), pl("2", "Wadi ad Dasm", "وادي الدسم"), pl("3", "وادي حنيفة"),
+            pl("4", "My camp", src = com.perfecta.badiya.domain.places.PlaceSource.USER))
+        val ar = com.perfecta.badiya.domain.places.PlaceQueries.forLanguage(all, com.perfecta.badiya.domain.navigation.Language.AR)
+        assertEquals(listOf("2", "3", "4"), ar.map { it.id })
+        assertEquals(4, com.perfecta.badiya.domain.places.PlaceQueries.forLanguage(all, com.perfecta.badiya.domain.navigation.Language.EN).size)
+        assertEquals("وادي الدسم", com.perfecta.badiya.domain.places.PlaceQueries.displayName(all[1], com.perfecta.badiya.domain.navigation.Language.AR))
+        assertEquals("Wadi ad Dasm", com.perfecta.badiya.domain.places.PlaceQueries.displayName(all[1], com.perfecta.badiya.domain.navigation.Language.EN))
+    }
 }

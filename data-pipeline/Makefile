@@ -65,6 +65,7 @@ places:
 	$(PY) -m pipeline.geonames_places $(REGION)
 	$(PY) -m pipeline.gns $(REGION)
 	$(PY) -m pipeline.wikidata_names $(REGION)
+	$(PY) -m pipeline.dedupe $(REGION)
 	tippecanoe -o $(RDIR)/places_geonames.pmtiles -l gazetteer -Z 8 -z 14 -r1 --force $(RDIR)/places_geonames.geojson
 
 # --- Terrain and imagery -------------------------------------------------------

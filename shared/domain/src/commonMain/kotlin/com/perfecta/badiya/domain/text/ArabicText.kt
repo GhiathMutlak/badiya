@@ -2,6 +2,9 @@ package com.perfecta.badiya.domain.text
 
 /** Arabic text helpers used by search and by the coordinate parser. */
 object ArabicText {
+    /** True when the text has at least one Arabic letter. */
+    fun hasArabic(s: String?): Boolean = s != null && s.any { it in '\u0600'..'\u06FF' || it in '\u0750'..'\u077F' || it in '\uFB50'..'\uFDFF' || it in '\uFE70'..'\uFEFF' }
+
     private const val ARABIC_INDIC_ZERO = '٠'
     private const val PERSIAN_ZERO = '۰'
 

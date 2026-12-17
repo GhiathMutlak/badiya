@@ -160,7 +160,7 @@ class Presenters(private val lang: Language, private val zone: TimeZone = TimeZo
             p.approximate -> kind + (if (ar) "، موقع تقريبي" else ", approximate position")
             else -> kind
         }
-        return PlaceRowUi(p.id, p.name, subtitle, p.source == PlaceSource.USER,
+        return PlaceRowUi(p.id, com.perfecta.badiya.domain.places.PlaceQueries.displayName(p, if (ar) Language.AR else Language.EN), subtitle, p.source == PlaceSource.USER,
             if (hasFix) distance(r.distanceM) else null, if (hasFix) cardinal(r.bearingDeg) else null, r.bearingDeg, p.point.lat, p.point.lon)
     }
 

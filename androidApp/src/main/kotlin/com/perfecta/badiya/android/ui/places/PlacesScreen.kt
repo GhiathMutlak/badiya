@@ -31,6 +31,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavController
+import com.perfecta.badiya.android.ui.appLanguage
 import com.perfecta.badiya.android.R
 import com.perfecta.badiya.sdk.LocationHub
 import com.perfecta.badiya.android.ui.Routes
@@ -63,7 +64,9 @@ class PlacesViewModel(val hub: LocationHub, places: PlaceRepository) : ViewModel
     val filter = MutableStateFlow(PlaceFilter.ALL)
     val query = MutableStateFlow("")
 
-    val rows = combine(places.observeAll(), hub.lastFix, filter, query) { all, fix, f, q ->
+    val rows = combine(places.observeAll(), hub.lastFix, filter, query) { everything, fix, f, q ->
+        // In Arabic, places known only by a Latin transliteration are not listed.
+        val all = PlaceQueries.forLanguage(everything, appLanguage())
         val here = fix?.point
         val list = if (q.isNotBlank()) PlaceQueries.search(all.filter { PlaceQueries.matches(it, f) }, q, here, 200)
             .map { p -> NearbyPlace(p, here?.let { Geo.distanceMeters(it, p.point) } ?: 0.0, here?.let { Geo.bearing(it, p.point) } ?: 0.0) }
@@ -127,7 +130,7 @@ private fun PlaceRow(r: NearbyPlace, hasFix: Boolean, heading: Double?, onClick:
         Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(p.name, style = Type.bodyLarge)
+                Text(PlaceQueries.displayName(p, appLanguage()), style = Type.bodyLarge)
                 val (text, color) = when {
                     p.source == PlaceSource.USER -> stringResource(R.string.added_by_you) to Badiya.SaduLight
                     p.approximate -> "${p.kind.label()}${stringResource(R.string.list_separator)}${stringResource(R.string.approximate_position)}" to Badiya.Ash

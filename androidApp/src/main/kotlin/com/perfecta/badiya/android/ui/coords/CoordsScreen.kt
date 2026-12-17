@@ -34,6 +34,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavController
+import com.perfecta.badiya.android.ui.appLanguage
 import com.perfecta.badiya.android.R
 import com.perfecta.badiya.sdk.LocationHub
 import com.perfecta.badiya.android.ui.Routes
@@ -109,11 +110,11 @@ fun CoordsScreen(nav: NavController, initial: String, vm: CoordsViewModel = koin
             }
 
             if (point != null) {
-                val nearest = places.takeIf { it.isNotEmpty() }?.let { PlaceQueries.nearby(it, point, limit = 1).firstOrNull() }
+                val nearest = PlaceQueries.forLanguage(places, appLanguage()).takeIf { it.isNotEmpty() }?.let { PlaceQueries.nearby(it, point, limit = 1).firstOrNull() }
                 Card(Modifier.fillMaxWidth()) {
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(stringResource(R.string.understood_location), style = Type.label)
-                        if (nearest != null && nearest.distanceM < 20_000) Text(stringResource(R.string.near_place, nearest.place.name), style = Type.name)
+                        if (nearest != null && nearest.distanceM < 20_000) Text(stringResource(R.string.near_place, PlaceQueries.displayName(nearest.place, appLanguage())), style = Type.name)
                         fix?.point?.let { here ->
                             val d = distance(Geo.distanceMeters(here, point))
                             Text(stringResource(R.string.from_you, ltr(d.toString())), style = Type.label.copy(color = Badiya.AshLight))

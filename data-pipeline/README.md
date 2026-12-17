@@ -30,13 +30,15 @@ The coverage table appears in the run summary, and the packs are also kept as a 
 
 ## Add or change a region
 
-Edit `config/regions.json`. Each region needs an `id`, a `country` (listed under `countries`), Arabic and English names, a `bbox` (west, south, east, north), the Geofabrik extract it falls in (`asia/gcc-states`, `asia/jordan`, …) and the GeoNames country codes. Small countries are one region; Saudi Arabia is five (`sa-n`, `sa-c`, `sa-e`, `sa-w`, `sa-s`).
+Edit `config/regions.json`. Each region needs an `id`, a `country` (listed under `countries`), Arabic and English names, a `bbox` (west, south, east, north), the Geofabrik extract it falls in (`asia/gcc-states`, `asia/jordan`, …) and the GeoNames country codes. Small countries are one region; Saudi Arabia is five (`sa-n`, `sa-c`, `sa-e`, `sa-w`, `sa-s`) and Egypt four (`eg-sinai`, `eg-west`, `eg-north`, `eg-south`).
 
 A region made of whole provinces lists their ISO 3166-2 codes in `admin_areas` (for example `["SA-01", "SA-05"]`) and a province list in `areas_ar`/`areas_en`. `pipeline.areas` then cuts the outline from the OSM boundaries; the OSM extract, the terrain (transparent outside the outline), the gazetteer and the catalog all use it, and its `bbox` becomes only a fallback.
 
 An optional `dem` block picks the terrain source (`glo30` or `glo90`), contour interval and contour max zoom; country-size regions use `glo90` to keep packs small.
 
 ## Place names
+
+Every place is one point (decisions D14): `pipeline.osm_desert` joins the line segments and areas of one named wadi or sand sea into a single point, and `pipeline.dedupe` drops gazetteer points that repeat a nearby place with the same Arabic name.
 
 - OSM: wells, wadis, peaks, dunes, camps and localities with `name:ar` or an Arabic `name` (`pipeline.osm_desert`).
 - GeoNames: wadis, wells, hills, villages, meadows and ruins with their Arabic alternate names (`pipeline.geonames_places`).

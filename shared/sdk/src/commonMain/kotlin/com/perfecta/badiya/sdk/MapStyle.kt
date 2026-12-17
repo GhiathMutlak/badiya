@@ -51,8 +51,12 @@ object MapStyle {
         e.forEach { add(when (it) { is JsonElement -> it; is String -> JsonPrimitive(it); is Number -> JsonPrimitive(it); is Boolean -> JsonPrimitive(it); else -> error("$it") }) }
     }
 
+    /**
+     * In Arabic only Arabic-script names are drawn (name:nonlatin is the local name when it is not in
+     * Latin letters); a feature with only a Latin name gets no label rather than a transliteration.
+     */
     private fun name(lang: Language) = if (lang == Language.AR)
-        arr("coalesce", arr("get", "name_ar"), arr("get", "name:ar"), arr("get", "name"), arr("get", "name_en"))
+        arr("coalesce", arr("get", "name_ar"), arr("get", "name:ar"), arr("get", "name:nonlatin"), "")
     else arr("coalesce", arr("get", "name_en"), arr("get", "name:en"), arr("get", "name:latin"), arr("get", "name"))
 
     /** [glyphs] is where the label fonts ship: an APK asset on Android, a bundle folder on iOS. */
@@ -277,18 +281,21 @@ object MapStyle {
             PlaceCategory.OTHER -> null
             else -> arr("in", arr("get", "kind"), arr("literal", JsonArray(CATEGORY_KINDS.getValue(category).map(::s))))
         }
-        // On the Arabic map, gazetteer names that exist only in Latin letters are left out:
-        // a transliteration is no help to the reader, and the point stays searchable.
-        val arabicOnly = if (approximate && lang == Language.AR) arr("has", "name_ar") else null
-        val filter: JsonElement? = listOfNotNull(byCategory, arabicOnly).let { f ->
-            when (f.size) { 0 -> null; 1 -> f[0]; else -> arr("all", *f.toTypedArray()) }
-        }
+        // Older packs kept wadis and sand areas as lines and polygons, which a circle layer draws
+        // at every vertex: only points are drawn, one per place.
+        val isPoint = arr("==", arr("geometry-type"), "Point")
+        // On the Arabic map, names that exist only in Latin letters are left out: a transliteration
+        // is no help to the reader, and the place stays searchable. Unnamed landmarks (a well) keep their dot.
+        val arabicName = if (lang == Language.AR) arr("has", "name_ar") else null
+        fun all(vararg f: JsonElement?): JsonElement = listOfNotNull(*f).let { if (it.size == 1) it[0] else arr("all", *it.toTypedArray()) }
+        val dotFilter = all(isPoint, byCategory, if (approximate) arabicName else null)
+        val labelFilter = all(isPoint, byCategory, arabicName)
         return listOf(
-            layer("$prefix-dot-$region", "circle", src, sourceLayer, filter = filter, minzoom = if (approximate) 10 else 8, paint = mapOf(
+            layer("$prefix-dot-$region", "circle", src, sourceLayer, filter = dotFilter, minzoom = if (approximate) 10 else 8, paint = mapOf(
                 "circle-radius" to JsonPrimitive(if (approximate) 3.5 else 5),
                 "circle-color" to kindColor, "circle-stroke-color" to s("#121B33"), "circle-stroke-width" to JsonPrimitive(1.5),
                 "circle-opacity" to JsonPrimitive(if (approximate) 0.7 else 1.0))),
-            layer("$prefix-label-$region", "symbol", src, sourceLayer, filter = filter, minzoom = if (approximate) 11 else 9, layout = mapOf(
+            layer("$prefix-label-$region", "symbol", src, sourceLayer, filter = labelFilter, minzoom = if (approximate) 11 else 9, layout = mapOf(
                 "text-field" to name(lang), "text-font" to arr(FONT_BOLD), "text-size" to JsonPrimitive(if (approximate) 11 else 12),
                 "text-offset" to arr(0, 0.9), "text-anchor" to s("top"), "text-max-width" to JsonPrimitive(8)),
                 paint = mapOf("text-color" to (if (approximate) s("#9AA3BA") else s("#EEF0F5")), "text-halo-color" to s("#121B33"),

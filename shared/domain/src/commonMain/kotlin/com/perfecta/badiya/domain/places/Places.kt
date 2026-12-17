@@ -3,6 +3,7 @@ package com.perfecta.badiya.domain.places
 import com.perfecta.badiya.domain.geo.Geo
 import com.perfecta.badiya.domain.geo.GeoPoint
 import com.perfecta.badiya.domain.navigation.Cardinal
+import com.perfecta.badiya.domain.navigation.Language
 import com.perfecta.badiya.domain.text.ArabicText
 import kotlinx.coroutines.flow.Flow
 import kotlin.time.Instant
@@ -83,6 +84,20 @@ interface PlaceRepository {
 
 /** Sorting, filtering and Arabic-aware search over places (PLC-01..03). */
 object PlaceQueries {
+    /**
+     * The places a user reading in [lang] should see. In Arabic, places known only by a Latin
+     * transliteration are left out; the user's own places are always kept, whatever their name.
+     */
+    fun forLanguage(places: List<Place>, lang: Language): List<Place> =
+        if (lang != Language.AR) places else places.filter { it.source == PlaceSource.USER || arabicName(it) != null }
+
+    /** The Arabic name to show, if the place has one. */
+    fun arabicName(p: Place): String? = p.nameAr?.takeIf(ArabicText::hasArabic) ?: p.name.takeIf(ArabicText::hasArabic)
+
+    /** The name to show in [lang]. */
+    fun displayName(p: Place, lang: Language): String =
+        if (lang == Language.AR) arabicName(p) ?: p.name else p.nameEn?.takeIf { it.isNotBlank() } ?: p.name
+
     fun nearby(places: List<Place>, from: GeoPoint, filter: PlaceFilter = PlaceFilter.ALL, limit: Int = 200): List<NearbyPlace> =
         places.asSequence()
             .filter { matches(it, filter) }

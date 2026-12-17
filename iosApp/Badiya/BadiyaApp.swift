@@ -17,7 +17,7 @@ struct BadiyaApp: App {
 
 struct RootView: View {
     @EnvironmentObject var model: AppModel
-    @State private var tab = 2
+    @State private var tab = 0  // the map opens first
     @State private var incoming: String?
 
     var body: some View {

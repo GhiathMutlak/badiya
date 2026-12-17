@@ -122,8 +122,11 @@ def test_catalog_keeps_regions_not_built_this_time(tmp_path):
 def test_countries_config():
     cfg = common.load_regions()
     regions = {r["id"]: r for r in cfg["regions"]}
-    assert set(regions) == {"sa-n", "sa-c", "sa-e", "sa-w", "sa-s", "ae", "bh", "qa", "om", "jo"}
-    assert set(cfg["countries"]) == {"sa", "ae", "bh", "qa", "om", "jo"}
+    assert set(regions) == {"sa-n", "sa-c", "sa-e", "sa-w", "sa-s", "ae", "bh", "qa", "om", "jo", "sy", "lb",
+                            "eg-sinai", "eg-west", "eg-north", "eg-south"}
+    assert set(cfg["countries"]) == {"sa", "ae", "bh", "qa", "om", "jo", "sy", "lb", "eg"}
+    eg = sorted(c for r in regions.values() if r["country"] == "eg" for c in r["admin_areas"])
+    assert len(eg) == 27 and len(set(eg)) == 27                     # every governorate once
     assert regions["jo"]["osm_extract"] == "asia/jordan"
     assert dem.settings(regions["sa-c"])["source"] == "glo90"
     # Every Saudi province is in exactly one part.
@@ -278,3 +281,55 @@ def test_wikidata_fills_missing_arabic_by_geonames_id():
     assert wikidata_names.fill(feats, labels) == 1
     assert feats[0]["properties"]["name_ar"] == "وادي الرمة" and feats[0]["properties"]["name_ar_source"] == "wikidata"
     assert feats[1]["properties"]["name_ar"] == "قائم"
+
+
+def _f(geom, **p):
+    return {"type": "Feature", "geometry": geom, "properties": {"source": "osm", **p}}
+
+
+def test_one_point_per_wadi_and_sand_sea():
+    seg1 = {"type": "LineString", "coordinates": [[46.0, 24.0], [46.1, 24.0], [46.2, 24.0]]}
+    seg2 = {"type": "LineString", "coordinates": [[46.2, 24.0], [46.3, 24.0]]}            # same wadi, next segment
+    far = {"type": "LineString", "coordinates": [[48.0, 25.0], [48.1, 25.0]]}             # same name, far away
+    sand = {"type": "Polygon", "coordinates": [[[45, 22], [46, 22], [46, 23], [45, 23], [45, 22]]]}
+    feats = [
+        _f(seg1, kind="wadi", name="وادي حنيفة", name_ar="وادي حنيفة"),
+        _f(seg2, kind="wadi", name="وادي حنيفة", name_ar="وادي حنيفة"),
+        _f(far, kind="wadi", name="وادي حنيفة", name_ar="وادي حنيفة"),
+        _f(sand, kind="dune", name="نفود الدحي", name_ar="نفود الدحي"),
+        _f(sand, kind="dune"),                                                            # unnamed area: dropped
+        _f({"type": "Point", "coordinates": [47.0, 24.5]}, kind="well"),                  # unnamed well: kept
+    ]
+    out = osm_desert.one_point_per_place(feats)
+    assert all(f["geometry"]["type"] == "Point" for f in out)
+    wadis = [f for f in out if f["properties"]["kind"] == "wadi"]
+    assert len(wadis) == 2
+    joined = next(f for f in wadis if f["properties"].get("parts") == 2)
+    assert joined["geometry"]["coordinates"] == [46.15, 24.0]                             # middle of the joined line
+    dune = next(f for f in out if f["properties"]["kind"] == "dune")
+    lon, lat = dune["geometry"]["coordinates"]
+    assert 45 < lon < 46 and 22 < lat < 23
+    assert len(out) == 4
+
+
+def test_named_point_wins_over_line_middle():
+    line = {"type": "LineString", "coordinates": [[46.0, 24.0], [46.4, 24.0]]}
+    out = osm_desert.one_point_per_place([
+        _f(line, kind="wadi", name="وادي نساح", name_ar="وادي نساح"),
+        _f({"type": "Point", "coordinates": [46.05, 24.001]}, kind="wadi", name="وادي نساح", name_ar="وادي نساح"),
+    ])
+    assert len(out) == 1 and out[0]["geometry"]["coordinates"] == [46.05, 24.001]
+
+
+def test_dedupe_gazetteer_against_osm_and_itself():
+    from pipeline import dedupe
+    pt = lambda lon, lat, **p: {"type": "Feature", "geometry": {"type": "Point", "coordinates": [lon, lat]}, "properties": p}  # noqa: E731
+    osm = [pt(46.15, 24.0, kind="wadi", name_ar="وادي حنيفة")]
+    gaz = [pt(46.25, 24.05, kind="shaib", name_ar="وادي حنيفه", source="geonames"),   # same wadi, 12 km away, other tag
+           pt(47.0, 24.5, kind="hill", name_ar="جبل طويق", source="geonames"),
+           pt(47.001, 24.501, kind="mountain", name_ar="جبل طويق", source="gns"),       # same hill twice in the gazetteer
+           pt(47.5, 24.5, kind="hill", name_ar="جبل طويق", source="geonames"),         # same name, 50 km away: another hill
+           pt(46.5, 24.2, kind="well", name_ar=None, name="Bir X", source="geonames")]  # no Arabic name: untouched
+    kept, dropped = dedupe.dedupe(osm, gaz)
+    assert dropped == 2
+    assert [f["geometry"]["coordinates"] for f in kept] == [[47.0, 24.5], [47.5, 24.5], [46.5, 24.2]]

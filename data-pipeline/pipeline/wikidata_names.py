@@ -23,7 +23,8 @@ from pipeline.common import OUT, get_region, has_arabic
 ENDPOINT = "https://query.wikidata.org/sparql"
 # ISO country code -> Wikidata item
 COUNTRY_ITEMS = {"SA": "Q851", "AE": "Q878", "BH": "Q398", "QA": "Q846", "OM": "Q842", "JO": "Q810",
-                 "KW": "Q817", "YE": "Q805", "IQ": "Q796"}
+                 "KW": "Q817", "YE": "Q805", "IQ": "Q796",
+                 "SY": "Q858", "LB": "Q822", "EG": "Q79"}
 
 QUERY = """
 SELECT ?gn ?label WHERE {

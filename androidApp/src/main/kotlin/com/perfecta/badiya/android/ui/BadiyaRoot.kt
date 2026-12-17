@@ -110,7 +110,7 @@ fun BadiyaRoot(incoming: MutableState<MainActivity.Incoming?>) {
         if (s?.onboardingDone != true) return@LaunchedEffect
         when (val i = incoming.value) {
             is MainActivity.Incoming.OpenRecording -> nav.navigate(Routes.RECORDING) { launchSingleTop = true }
-            is MainActivity.Incoming.OpenMap -> nav.navigate(Tab.MAP.route) { popUpTo(Tab.COMPASS.route); launchSingleTop = true }
+            is MainActivity.Incoming.OpenMap -> nav.navigate(Tab.MAP.route) { popUpTo(Tab.MAP.route); launchSingleTop = true }
             is MainActivity.Incoming.Text -> nav.navigate(Routes.coords(i.text))
             is MainActivity.Incoming.Gpx -> nav.navigate(Routes.TRACKS + "?import=${Uri.encode(i.uri.toString())}")
             null -> {}
@@ -118,14 +118,15 @@ fun BadiyaRoot(incoming: MutableState<MainActivity.Incoming?>) {
         incoming.value = null
     }
 
-    val start = when (s?.onboardingDone) { null -> null; true -> Tab.COMPASS.route; false -> Routes.ONBOARDING }
+    // The map is the first screen (2026-12-17); the compass is one tap away.
+    val start = when (s?.onboardingDone) { null -> null; true -> Tab.MAP.route; false -> Routes.ONBOARDING }
     Column(Modifier.fillMaxSize().background(Badiya.Night)) {
         Box(Modifier.weight(1f)) {
             if (start != null) AppNavHost(nav, start)
         }
         if (tab != null) BottomBar(tab) { t ->
             nav.navigate(t.route) {
-                popUpTo(Tab.COMPASS.route) { saveState = true }
+                popUpTo(Tab.MAP.route) { saveState = true }
                 launchSingleTop = true
                 restoreState = true
             }
@@ -138,7 +139,7 @@ private fun AppNavHost(nav: NavHostController, start: String) {
     val up: () -> Unit = { nav.popBackStack() }
     NavHost(nav, startDestination = start) {
         composable(Routes.ONBOARDING) {
-            OnboardingScreen(onDone = { nav.navigate(Tab.COMPASS.route) { popUpTo(Routes.ONBOARDING) { inclusive = true } } },
+            OnboardingScreen(onDone = { nav.navigate(Tab.MAP.route) { popUpTo(Routes.ONBOARDING) { inclusive = true } } },
                 onPacks = { nav.navigate(Routes.PACKS) })
         }
         composable(
@@ -175,7 +176,7 @@ private fun AppNavHost(nav: NavHostController, start: String) {
         }
         composable(Routes.TRACK) { e -> TrackDetailScreen(nav, e.arguments!!.getString("id")!!) }
         composable(Routes.PACKS) {
-            PacksScreen(onBack = up, onOpenMap = { nav.navigate(Tab.MAP.route) { popUpTo(Tab.COMPASS.route); launchSingleTop = true } })
+            PacksScreen(onBack = up, onOpenMap = { nav.navigate(Tab.MAP.route) { popUpTo(Tab.MAP.route); launchSingleTop = true } })
         }
         composable(Routes.SETTINGS) { SettingsScreen(nav) }
         composable(Routes.PLACE_EDIT, arguments = listOf(

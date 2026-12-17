@@ -48,7 +48,7 @@ class MapStyleTest {
     @Test fun arabicMapShowsOnlyArabicGazetteerNames() {
         fun gazetteerFilter(lang: Language) = Json.parseToJsonElement(MapStyle.build(listOf(pack(PackKind.GAZETTEER)), MapLayers(), lang, null))
             .jsonObject["layers"]!!.jsonArray.map { it.jsonObject }.first { it["id"]!!.jsonPrimitive.content == "gazetteer-label-riyadh-east" }["filter"]
-        assertEquals("""["has","name_ar"]""", gazetteerFilter(Language.AR).toString())
-        assertEquals(null, gazetteerFilter(Language.EN))
+        assertEquals("""["all",["==",["geometry-type"],"Point"],["has","name_ar"]]""", gazetteerFilter(Language.AR).toString())
+        assertEquals("""["==",["geometry-type"],"Point"]""", gazetteerFilter(Language.EN).toString())
     }
 }

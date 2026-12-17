@@ -19,7 +19,7 @@
     <string name="share">Share</string>
     <string name="rename">Rename</string>
     <string name="all">All</string>
-    <string name="list_separator">, </string>
+    <string name="list_separator">", "</string>
     <string name="settings">Settings</string>
     <string name="try_again">Try again</string>
     <string name="later">Later</string>

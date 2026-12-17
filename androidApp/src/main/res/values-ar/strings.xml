@@ -19,7 +19,7 @@
     <string name="share">شارك</string>
     <string name="rename">غيّر الاسم</string>
     <string name="all">الكل</string>
-    <string name="list_separator">، </string>
+    <string name="list_separator">"، "</string>
     <string name="settings">الإعدادات</string>
     <string name="try_again">حاول مجدداً</string>
     <string name="later">لاحقاً</string>

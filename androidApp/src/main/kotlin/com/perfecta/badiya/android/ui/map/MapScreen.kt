@@ -33,6 +33,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -178,7 +180,7 @@ class MapViewModel(
 
     val results = combine(query, allPlaces, hub.lastFix) { q, all, f ->
         if (q.isBlank()) SearchResults(null, emptyList())
-        else SearchResults(parser.parse(q)?.let { it.swapSuggestion ?: it.point }, PlaceQueries.search(all, q, f?.point, limit = 30))
+        else SearchResults(parser.parse(q)?.let { it.swapSuggestion ?: it.point }, PlaceQueries.search(PlaceQueries.forLanguage(all, appLanguage()), q, f?.point, limit = 30))
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SearchResults(null, emptyList()))
 
     private fun initialCamera(): CameraState? = store.getString(CAMERA)?.split(',')?.mapNotNull { it.toDoubleOrNull() }
@@ -194,13 +196,13 @@ class MapViewModel(
         if (tap == null) { selection.value = null; return }
         viewModelScope.launch {
             val p = tap.placeId?.let { places.get(it) }
-            selection.value = if (p != null) Selection(p.point, p.name, p.kind, p, null)
+            selection.value = if (p != null) Selection(p.point, PlaceQueries.displayName(p, appLanguage()), p.kind, p, null)
             else Selection(tap.point, tap.name ?: "", PlaceIndexParser.refineByName(PlaceIndexParser.kindOf(tap.kind), tap.name ?: ""), null,
                 when (tap.source) { "geonames" -> "GeoNames"; "gns" -> "NGA GNS"; else -> "OpenStreetMap" })
         }
     }
 
-    fun selectPlace(p: Place) { selection.value = Selection(p.point, p.name, p.kind, p, null); commands.tryEmit(CameraCommand.Focus(p.point, 13.0)) }
+    fun selectPlace(p: Place) { selection.value = Selection(p.point, PlaceQueries.displayName(p, appLanguage()), p.kind, p, null); commands.tryEmit(CameraCommand.Focus(p.point, 13.0)) }
     fun selectPoint(p: GeoPoint, name: String) { selection.value = Selection(p, name, null, null, null); commands.tryEmit(CameraCommand.Focus(p, 13.0)) }
 
     fun toggleFavorite() = viewModelScope.launch {
@@ -248,6 +250,9 @@ fun MapScreen(nav: NavController, focus: GeoPoint?, vm: MapViewModel = koinViewM
         Text("© OpenStreetMap", style = Type.caption.copy(fontSize = 10.sp, color = Badiya.Ash.copy(alpha = .8f)),
             modifier = Modifier.align(Alignment.BottomStart).padding(8.dp))
 
+        // A night band behind the status bar so the clock and icons stay readable over the map labels.
+        Box(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Badiya.Night, Badiya.Night.copy(alpha = .92f), Color.Transparent)))
+            .statusBarsPadding().height(20.dp))
         Column(Modifier.fillMaxWidth().statusBarsPadding().padding(top = 12.dp)) {
             Row(
                 Modifier.padding(horizontal = 12.dp).fillMaxWidth().height(56.dp).clip(RoundedCornerShape(28.dp)).background(Badiya.Night2)
@@ -442,7 +447,7 @@ private fun SearchOverlay(vm: MapViewModel, onClose: () -> Unit, onPicked: () ->
                 }
             }
             items(results.places, key = { it.id }) { p ->
-                ResultRow(p.name, p.kind.label(), fix?.point, p.point) { vm.selectPlace(p); onPicked() }
+                ResultRow(PlaceQueries.displayName(p, appLanguage()), p.kind.label(), fix?.point, p.point) { vm.selectPlace(p); onPicked() }
             }
             if (q.isNotBlank() && results.places.isEmpty() && results.coordinate == null) item {
                 Text(stringResource(R.string.no_search_results), style = Type.body.copy(color = Badiya.Ash), modifier = Modifier.padding(20.dp))

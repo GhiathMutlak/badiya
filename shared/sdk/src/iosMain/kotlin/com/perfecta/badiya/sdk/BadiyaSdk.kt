@@ -189,7 +189,8 @@ object BadiyaSdk {
     fun nearbyPlaces(filterId: String, query: String): Flow<List<PlaceRowUi>> = nearbyPlaces(PlaceFilter.valueOf(filterId), query)
 
     private fun nearbyPlaces(filter: PlaceFilter, query: String): Flow<List<PlaceRowUi>> =
-        combine(places.observeAll(), hub.lastFix) { all, fix ->
+        combine(places.observeAll(), hub.lastFix) { everything, fix ->
+            val all = PlaceQueries.forLanguage(everything, language)
             val here = fix?.point
             val rows = when {
                 query.isNotBlank() -> PlaceQueries.search(all.filter { PlaceQueries.matches(it, filter) }, query, here, 200).map { p ->

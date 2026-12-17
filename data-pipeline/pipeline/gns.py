@@ -44,9 +44,10 @@ CANDIDATES = [
     "https://geonames.nga.mil/gns/html/cntyfile/{fips}.zip",
 ]
 # Region country codes (ISO) -> FIPS 10-4, which GNS files use.
-FIPS = {"SA": "sa", "AE": "ae", "BH": "ba", "QA": "qa", "OM": "mu", "JO": "jo", "KW": "ku", "YE": "ym", "IQ": "iz"}
+FIPS = {"SA": "sa", "AE": "ae", "BH": "ba", "QA": "qa", "OM": "mu", "JO": "jo", "KW": "ku", "YE": "ym", "IQ": "iz", "SY": "sy", "LB": "le", "EG": "eg"}
 ENGLISH = {"SA": "Saudi_Arabia", "AE": "United_Arab_Emirates", "BH": "Bahrain", "QA": "Qatar", "OM": "Oman",
-           "JO": "Jordan", "KW": "Kuwait", "YE": "Yemen", "IQ": "Iraq"}
+           "JO": "Jordan", "KW": "Kuwait", "YE": "Yemen", "IQ": "Iraq", "SY": "Syria",
+           "LB": "Lebanon", "EG": "Egypt"}
 
 TASHKEEL = re.compile("[\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed\u0640]")
 
